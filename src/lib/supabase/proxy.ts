@@ -20,18 +20,19 @@ export async function updateSession(request: NextRequest) {
     },
   )
 
+  // Keep refreshed session cookies when answering with a redirect.
+  const redirectTo = (pathname: string) => {
+    const url = request.nextUrl.clone()
+    url.pathname = pathname
+    const redirect = NextResponse.redirect(url)
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
+    return redirect
+  }
+
   const { data: { user } } = await supabase.auth.getUser()
   const isLogin = request.nextUrl.pathname === '/login'
 
-  if (!user && !isLogin) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/login'
-    return NextResponse.redirect(url)
-  }
-  if (user && isLogin) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/'
-    return NextResponse.redirect(url)
-  }
+  if (!user && !isLogin) return redirectTo('/login')
+  if (user && isLogin) return redirectTo('/')
   return response
 }

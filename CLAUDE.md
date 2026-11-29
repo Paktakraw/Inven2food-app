@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Design stage only. There is no application code, no `package.json`, no Supabase project and no git repository yet. Do not invent build, lint or test commands; none exist. The design docs are the only content:
+Implementation is in progress, following `docs/superpowers/plans/2026-11-27-inven2food-implementation.md` (13 tasks). Tasks 1 to 3 are done (app scaffold and login, schema/RLS, stock functions). Code reviews are kept in `docs/reviews/`. The design docs remain the source of truth:
 
 - `docs/superpowers/specs/2026-11-27-inven2food-design.md`: what the system does (product behavior, rules, non-goals, Thai glossary in appendix ก.).
 - `docs/superpowers/specs/2026-11-27-inven2food-system-design.md`: how it is built (tech stack, data model, SQL functions, screens, build order, tests).
 
-Both docs and the Thai glossary were approved by the owner on 2026-11-27. The next step is the `superpowers:writing-plans` skill. Docs are written in Thai, so keep new docs in Thai.
+Both docs and the Thai glossary were approved by the owner on 2026-11-27. Docs are written in Thai, so keep new docs in Thai.
 
 **Hard rule from the owner: everything the user sees must be 100% Thai, with no English mixed in.** That covers page names, menus, buttons, tool and feature names, labels, statuses, error messages and the browser tab title. Use the glossary in appendix ก. of the main design doc (for example Pantry = คลังวัตถุดิบ, Check-in = นำเข้าคลัง, FEFO = ใช้ของที่หมดอายุก่อน). English terms in the docs explain concepts to builders and must never reach the screen. Transliterated loanwords written in Thai script are also banned (use รอบที่ซื้อ not ล็อต, รายการอาหาร not เมนู). The only exceptions, all approved by the owner, are the app name **Inven2Food** and the words **Email** and **Password** on the login page. Code identifiers the user never sees (tables, SQL functions, variables, files) stay in English, confirmed by the owner. The glossary was confirmed by the owner. When talking to the owner, use the same Thai terms as the docs.
 
@@ -41,4 +41,5 @@ Data model invariants to preserve:
 - Add/delete feedback (owner chose option ข): deleting or reversing (archive, discard a lot, cancel a cooking record, delete a shopping item) shows a confirm modal first and a result modal after; adding or saving shows only a small auto-dismissing toast (about 2 seconds); failures show a Thai message. Shared components ConfirmDialog, ResultDialog and notify.
 - Sign-ups are disabled after the owner's account is created. RLS is on for every table.
 - Never put the Supabase service-role key in front-end code.
-- Planned test stack: pgTAP (`supabase test db`) for FEFO, unit conversion, yield and cancellation logic, Vitest for helpers, Playwright for the main flows and a scan that fails on Latin text in visible UI. Once the project exists, replace this note with the real commands.
+- Commands: `npm run dev`, `npm run build`, `npm run lint`, `npm test` (Vitest), `npm run test:db` (pgTAP, needs `npx supabase start`), `npm run test:e2e` (Playwright, needs `npx supabase start`). Copy `.env.example` to `.env.local` first (see README.md).
+- Test stack: pgTAP for FEFO, unit conversion, yield and cancellation logic, Vitest for helpers, Playwright for the main flows and a scan that fails on Latin text in visible UI. Owner decision: Vitest and Playwright tests are written at the end, after all tasks are done.

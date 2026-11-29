@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:db": "supabase test db",
+    "test:db": "npx supabase test db",
     "test:e2e": "playwright test"
   },
   "dependencies": {
