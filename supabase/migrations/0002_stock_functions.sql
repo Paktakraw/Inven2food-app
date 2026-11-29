@@ -16,6 +16,7 @@ set search_path = public
 as $$
 declare
   v_uid uuid := auth.uid();
+  v_qty numeric := round(p_qty, 4);
   v_remaining numeric;
   v_take numeric;
   v_cost numeric := 0;
@@ -29,11 +30,11 @@ begin
      and not exists (select 1 from cooking_logs where id = p_cooking_log_id and owner_id = v_uid) then
     raise exception 'NOT_FOUND';
   end if;
-  if p_qty is null or p_qty <= 0 then
+  if v_qty is null or v_qty <= 0 then
     raise exception 'INVALID_QTY';
   end if;
 
-  v_remaining := p_qty;
+  v_remaining := v_qty;
 
   -- Lock lots in the same order they are consumed to avoid deadlocks.
   for r in
@@ -78,13 +79,14 @@ set search_path = public
 as $$
 declare
   v_uid uuid := auth.uid();
+  v_qty numeric := round(p_qty, 4);
   v_lot_id uuid;
 begin
   if v_uid is null
      or not exists (select 1 from ingredients where id = p_ingredient_id and owner_id = v_uid) then
     raise exception 'NOT_FOUND';
   end if;
-  if p_qty is null or p_qty <= 0 or p_unit_cost is null or p_unit_cost < 0 then
+  if v_qty is null or v_qty <= 0 or p_unit_cost is null or p_unit_cost < 0 then
     raise exception 'INVALID_QTY';
   end if;
   if p_expires_on is not null and p_expires_on < today_bkk() then
@@ -92,11 +94,11 @@ begin
   end if;
 
   insert into lots (owner_id, ingredient_id, qty_remaining, unit_cost, expires_on, zone)
-  values (v_uid, p_ingredient_id, p_qty, p_unit_cost, p_expires_on, p_zone)
+  values (v_uid, p_ingredient_id, v_qty, p_unit_cost, p_expires_on, p_zone)
   returning id into v_lot_id;
 
   insert into stock_movements (owner_id, lot_id, qty_delta, reason, unit_cost)
-  values (v_uid, v_lot_id, p_qty, 'opening', p_unit_cost);
+  values (v_uid, v_lot_id, v_qty, 'opening', p_unit_cost);
 
   return v_lot_id;
 end
@@ -116,19 +118,21 @@ set search_path = public
 as $$
 declare
   v_uid uuid := auth.uid();
+  v_delta numeric := round(p_delta, 4);
   v_cost numeric;
+  v_zone text;
   v_lot_id uuid;
 begin
-  if v_uid is null
-     or not exists (select 1 from ingredients where id = p_ingredient_id and owner_id = v_uid) then
+  select default_zone into v_zone from ingredients where id = p_ingredient_id and owner_id = v_uid;
+  if v_uid is null or not found then
     raise exception 'NOT_FOUND';
   end if;
-  if p_delta is null or p_delta = 0 then
+  if v_delta is null or v_delta = 0 then
     raise exception 'INVALID_QTY';
   end if;
 
-  if p_delta < 0 then
-    perform consume_fefo(p_ingredient_id, -p_delta, 'count_adjust');
+  if v_delta < 0 then
+    perform consume_fefo(p_ingredient_id, -v_delta, 'count_adjust');
     return;
   end if;
 
@@ -150,12 +154,13 @@ begin
       and (expires_on is null or expires_on >= today_bkk());
   end if;
 
-  insert into lots (owner_id, ingredient_id, qty_remaining, unit_cost, expires_on)
-  values (v_uid, p_ingredient_id, p_delta, v_cost, p_expires_on)
+  -- new lot starts in the ingredient's usual storage zone
+  insert into lots (owner_id, ingredient_id, qty_remaining, unit_cost, expires_on, zone)
+  values (v_uid, p_ingredient_id, v_delta, v_cost, p_expires_on, v_zone)
   returning id into v_lot_id;
 
   insert into stock_movements (owner_id, lot_id, qty_delta, reason, unit_cost)
-  values (v_uid, v_lot_id, p_delta, 'count_adjust', v_cost);
+  values (v_uid, v_lot_id, v_delta, 'count_adjust', v_cost);
 end
 $$;
 
@@ -194,11 +199,12 @@ from ingredients i
 left join lots l on l.ingredient_id = i.id
 group by i.id;
 
-revoke all on function consume_fefo(uuid, numeric, text, uuid) from public, anon;
+-- consume_fefo is an internal helper: only other SECURITY DEFINER functions call it
+-- (adjust_stock, record_cooking). It is not exposed to any API role.
+revoke all on function consume_fefo(uuid, numeric, text, uuid) from public, anon, authenticated;
 revoke all on function add_opening_stock(uuid, numeric, numeric, date, text) from public, anon;
 revoke all on function adjust_stock(uuid, numeric, numeric, date) from public, anon;
 revoke all on function discard_lot(uuid) from public, anon;
-grant execute on function consume_fefo(uuid, numeric, text, uuid) to authenticated;
 grant execute on function add_opening_stock(uuid, numeric, numeric, date, text) to authenticated;
 grant execute on function adjust_stock(uuid, numeric, numeric, date) to authenticated;
 grant execute on function discard_lot(uuid) to authenticated;

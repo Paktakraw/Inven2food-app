@@ -1,5 +1,5 @@
 begin;
-select plan(40);
+select plan(41);
 
 -- Fixtures (privileged). Dates are relative to today_bkk().
 insert into auth.users (id, instance_id, aud, role, email)
@@ -26,14 +26,21 @@ insert into lots (id, owner_id, ingredient_id, qty_remaining, unit_cost, expires
 insert into stock_movements (owner_id, lot_id, qty_delta, reason, unit_cost)
 select owner_id, id, qty_remaining, 'opening', unit_cost from lots;
 
-set local role authenticated;
+-- 'cook' movements must point at a cooking record
+insert into menus (id, owner_id, name) values
+  ('22222222-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'ไข่เจียว');
+insert into cooking_logs (id, owner_id, menu_id, qty) values
+  ('55555555-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000001', 1);
+
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","role":"authenticated"}', true);
 
 -- ===== consume_fefo =====
+-- consume_fefo is internal (not granted to API roles), so these calls run as the
+-- privileged session with user A's JWT claims, the way the SECURITY DEFINER callers use it.
 select is((select qty_available from ingredient_stock where ingredient_id = '11111111-0000-0000-0000-000000000001'),
   30::numeric, 'egg usable stock is 30 (expired lot D excluded)');
 
-select is(consume_fefo('11111111-0000-0000-0000-000000000001', 14, 'cook'), 32::numeric,
+select is(consume_fefo('11111111-0000-0000-0000-000000000001', 14, 'cook', '55555555-0000-0000-0000-000000000001'), 32::numeric,
   'consume 14 costs 10x2 + 4x3 = 32');
 
 select is((select string_agg(qty_remaining::int::text, ',' order by id) from lots
@@ -45,7 +52,7 @@ select is((select count(*)::int from lots l
   0, 'invariant holds: qty_remaining = sum of movements (after first consume)');
 
 select throws_ok(
-  $$select consume_fefo('11111111-0000-0000-0000-000000000001', 31, 'cook')$$,
+  $$select consume_fefo('11111111-0000-0000-0000-000000000001', 31, 'cook', '55555555-0000-0000-0000-000000000001')$$,
   'P0001', 'INSUFFICIENT_STOCK', 'consuming more than usable stock is rejected');
 
 select is((select string_agg(qty_remaining::int::text, ',' order by id) from lots
@@ -56,7 +63,7 @@ select is((select count(*)::int from lots l
            where l.qty_remaining <> coalesce((select sum(m.qty_delta) from stock_movements m where m.lot_id = l.id), 0)),
   0, 'invariant holds after rejected consume');
 
-select is(consume_fefo('11111111-0000-0000-0000-000000000001', 16, 'cook'), 28::numeric,
+select is(consume_fefo('11111111-0000-0000-0000-000000000001', 16, 'cook', '55555555-0000-0000-0000-000000000001'), 28::numeric,
   'consume 16 reaches the no-expiry lot last: 6x3 + 10x1 = 28');
 
 select is((select string_agg(qty_remaining::int::text, ',' order by id) from lots
@@ -73,6 +80,8 @@ select throws_ok(
 select throws_ok(
   $$select consume_fefo('11111111-0000-0000-0000-000000000001', -1, 'cook')$$,
   'P0001', 'INVALID_QTY', 'negative qty is rejected');
+
+set local role authenticated;
 
 -- ===== discard_lot =====
 select lives_ok($$select discard_lot('0d000000-0000-0000-0000-000000000001')$$, 'discard expired lot D');
@@ -147,8 +156,11 @@ select throws_ok(
 -- ===== ownership and grants =====
 select set_config('request.jwt.claims', '{"sub":"bbbbbbbb-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select throws_ok(
+  $$select adjust_stock('11111111-0000-0000-0000-000000000002', -1)$$,
+  'P0001', 'NOT_FOUND', 'another user cannot adjust my ingredient');
+select throws_ok(
   $$select consume_fefo('11111111-0000-0000-0000-000000000002', 1, 'cook')$$,
-  'P0001', 'NOT_FOUND', 'another user cannot consume from my ingredient');
+  '42501', null, 'authenticated cannot execute the internal consume_fefo');
 select throws_ok(
   $$select discard_lot('0e000000-0000-0000-0000-000000000001')$$,
   'P0001', 'NOT_FOUND', 'another user cannot discard my lot');

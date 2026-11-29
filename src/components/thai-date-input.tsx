@@ -23,6 +23,16 @@ function mask(raw: string, previous: string): string {
 export function ThaiDateInput({ value, onChange, invalid }: Props) {
   const [text, setText] = useState(value ? formatThaiDate(value) : '')
   const [touchedInvalid, setTouchedInvalid] = useState(false)
+  const [prevValue, setPrevValue] = useState(value)
+
+  // Follow changes made from outside (form reset, async default) but not our own typing.
+  if (value !== prevValue) {
+    setPrevValue(value)
+    if (value !== parseThaiDate(text)) {
+      setText(value ? formatThaiDate(value) : '')
+      setTouchedInvalid(false)
+    }
+  }
 
   function handle(raw: string) {
     const next = mask(raw, text)

@@ -92,7 +92,16 @@ create table stock_movements (
   qty_delta numeric(14,4) not null,
   reason text not null check (reason in ('opening', 'purchase', 'cook', 'cook_reversal', 'count_adjust', 'waste')),
   cooking_log_id uuid references cooking_logs (id) on delete restrict,
-  unit_cost numeric(18,8) not null
+  unit_cost numeric(18,8) not null,
+  constraint stock_movements_qty_delta_nonzero check (qty_delta <> 0),
+  -- sign follows the reason: stock comes in, goes out, or (count_adjust) either way
+  constraint stock_movements_sign_by_reason check (
+    (reason in ('opening', 'purchase', 'cook_reversal') and qty_delta > 0)
+    or (reason in ('cook', 'waste') and qty_delta < 0)
+    or reason = 'count_adjust'
+  ),
+  -- cooking movements must point at their cooking record
+  constraint stock_movements_cooking_log check ((reason in ('cook', 'cook_reversal')) = (cooking_log_id is not null))
 );
 
 create table shopping_items (
@@ -148,5 +157,25 @@ begin
 end
 $$;
 
--- Stock tables are written only through SECURITY DEFINER functions.
-revoke insert, update, delete on lots, stock_movements from authenticated;
+-- Stock tables are written only through SECURITY DEFINER functions: the app role
+-- keeps read access only (this also removes TRUNCATE, REFERENCES and TRIGGER).
+revoke all on lots, stock_movements from authenticated;
+grant select on lots, stock_movements to authenticated;
+
+-- The other tables never need TRUNCATE, REFERENCES or TRIGGER from the app role.
+revoke truncate, references, trigger on ingredients, purchase_units, menus, recipe_items,
+  cooking_logs, shopping_items from authenticated;
+
+-- stock_movements is an append-only ledger, even for privileged sessions.
+create function forbid_ledger_change() returns trigger
+language plpgsql
+as $$
+begin
+  raise exception 'LEDGER_IMMUTABLE';
+end
+$$;
+
+create trigger stock_movements_append_only before update or delete on stock_movements
+  for each row execute function forbid_ledger_change();
+create trigger stock_movements_no_truncate before truncate on stock_movements
+  for each statement execute function forbid_ledger_change();

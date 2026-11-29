@@ -19,9 +19,15 @@ export default function LoginPage() {
     e.preventDefault()
     setBusy(true)
     setError(null)
-    const { error: authError } = await createClient().auth.signInWithPassword({ email, password })
-    if (authError) {
-      setError(errorMessage('INVALID_CREDENTIALS'))
+    try {
+      const { error: authError } = await createClient().auth.signInWithPassword({ email, password })
+      if (authError) {
+        setError(errorMessage(authError.code === 'invalid_credentials' ? 'INVALID_CREDENTIALS' : 'UNKNOWN'))
+        setBusy(false)
+        return
+      }
+    } catch {
+      setError(errorMessage('UNKNOWN'))
       setBusy(false)
       return
     }
