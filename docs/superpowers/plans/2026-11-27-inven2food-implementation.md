@@ -69,6 +69,8 @@ inven2food-app/
 
 ### Task 1: โครงโปรเจกต์ ล็อกอิน และไฟล์ศัพท์ไทย
 
+**ภาพรวม:** วางโครงแอป Next.js, หน้าล็อกอิน, ไฟล์ข้อความไทยกลาง (`th.ts`), ตัวช่วยจัดรูปแบบวันที่/เงิน/ปริมาณ และช่องกรอกวันที่แบบ `dd/mm/yy` พ.ศ. (`ThaiDateInput`) พร้อมตั้งค่าการเชื่อม Supabase และปิดการสมัครสมาชิก
+
 **Files:**
 - Create: ทั้งโครง Next.js ตามด้านบน, `src/lib/th.ts`, `src/lib/format.ts`, `src/components/thai-date-input.tsx`, `src/lib/supabase/*.ts`, `src/middleware.ts`, `src/app/login/page.tsx`, `src/app/(app)/layout.tsx`, `src/app/(app)/page.tsx` (หน้าหลักว่าง), `supabase/config.toml`
 - Test: `src/lib/format.test.ts`, `src/lib/th.test.ts`
@@ -90,6 +92,8 @@ inven2food-app/
 
 ### Task 2: สคีมา RLS และสิทธิ์
 
+**ภาพรวม:** สร้างตารางทั้งหมดของระบบ (วัตถุดิบ, หน่วยซื้อ, รอบที่ซื้อ, บันทึกการเคลื่อนไหวของคลัง, รายการอาหาร, สูตร, บันทึกการทำ, รายการซื้อของ) พร้อมเปิดสิทธิ์ระดับแถว (RLS) และจำกัดสิทธิ์เขียนตรงบนคลัง
+
 **Files:**
 - Create: `supabase/migrations/0001_schema.sql`, `supabase/tests/0001_schema.test.sql`
 
@@ -106,6 +110,8 @@ inven2food-app/
 ---
 
 ### Task 3: ฟังก์ชันคลัง (ตัดตามลำดับ FEFO, ยอดเริ่มต้น, ปรับยอด, ตัดทิ้ง)
+
+**ภาพรวม:** สร้างฟังก์ชัน SQL ที่แก้ยอดคลัง: ตัดของตามลำดับใช้ของที่หมดอายุก่อน (FEFO), ใส่ยอดคงเหลือเริ่มต้น, ปรับยอดตามการนับจริง, ตัดทิ้งรอบที่ซื้อ และวิวยอดรวมต่อวัตถุดิบ
 
 **Files:**
 - Create: `supabase/migrations/0002_stock_functions.sql`, `supabase/tests/0002_stock_functions.test.sql`
@@ -135,6 +141,8 @@ inven2food-app/
 
 ### Task 4: บันทึกการทำและยกเลิก
 
+**ภาพรวม:** สร้างฟังก์ชัน `record_cooking` (เลือกรายการอาหารกับจำนวนจานแล้วตัดวัตถุดิบตามสูตรและอัตราที่ใช้ได้จริง พร้อมคิดต้นทุน) และ `cancel_cooking` (คืนยอดกลับรอบเดิม) กับวิวบอกว่าทำได้กี่จานและวัตถุดิบที่ขาด
+
 **Files:**
 - Create: `supabase/migrations/0003_cooking.sql`, `supabase/tests/0003_cooking.test.sql`
 
@@ -163,6 +171,8 @@ inven2food-app/
 
 ### Task 5: นำเข้าคลัง
 
+**ภาพรวม:** สร้างฟังก์ชัน `check_in` ที่นำของที่ซื้อเข้าคลังเป็นรอบที่ซื้อใหม่ แปลงหน่วยซื้อเป็นหน่วยฐาน คิดต้นทุนต่อหน่วย และปิดรายการซื้อของที่เกี่ยวข้อง ทั้งหมดใน transaction เดียว
+
 **Files:**
 - Create: `supabase/migrations/0004_check_in.sql`, `supabase/tests/0004_check_in.test.sql`
 
@@ -181,6 +191,8 @@ inven2food-app/
 
 ### Task 6: วิวการแจ้งเตือน
 
+**ภาพรวม:** สร้างวิวการแจ้งเตือนสองแบบ: ของใกล้หมดอายุ (ตามจำนวนวันเตือนของแต่ละวัตถุดิบ) และของใกล้หมด (ยอดคงเหลือเท่าหรือต่ำกว่าจุดสั่งซื้อซ้ำ)
+
 **Files:**
 - Create: `supabase/migrations/0005_alerts.sql`, `supabase/tests/0005_alerts.test.sql`
 
@@ -196,6 +208,8 @@ inven2food-app/
 ---
 
 ### Task 7: หน้าวัตถุดิบ
+
+**ภาพรวม:** สร้างหน้าวัตถุดิบ สำหรับเพิ่ม แก้ไข และเก็บถาวรวัตถุดิบ พร้อมจัดการหน่วยซื้อและตั้งค่าเตือน และสร้างคอมโพเนนต์กลางที่ใช้ทั้งแอป (ตัวห่อเรียกฐานข้อมูล, กล่องยืนยัน, กล่องแจ้งผล, ข้อความเล็กที่หายเอง)
 
 **Files:**
 - Create: `src/app/(app)/ingredients/page.tsx`, `src/components/ingredient-form.tsx`, `e2e/ingredients.spec.ts`
@@ -216,6 +230,8 @@ inven2food-app/
 
 ### Task 8: หน้าคลังวัตถุดิบ
 
+**ภาพรวม:** สร้างหน้าคลังวัตถุดิบ แสดงวัตถุดิบแยกตามช่องเก็บ ยอดที่ใช้ได้ และรอบที่ซื้อแต่ละรอบ พร้อมปุ่มใส่ยอดเริ่มต้น ปรับยอด และตัดทิ้ง
+
 **Files:**
 - Create: `src/app/(app)/pantry/page.tsx`, `src/components/lot-actions.tsx`, `e2e/pantry.spec.ts`
 
@@ -232,6 +248,8 @@ inven2food-app/
 ---
 
 ### Task 9: หน้ารายการอาหารและสูตร
+
+**ภาพรวม:** สร้างหน้ารายการอาหารและสูตร สำหรับสร้างและแก้ไขสูตร ดูต้นทุนโดยประมาณต่อจาน และจำนวนจานที่ทำได้ พร้อมกล่องบันทึกการทำที่ตัดของตามสูตร
 
 **Files:**
 - Create: `src/app/(app)/menus/page.tsx`, `src/components/menu-form.tsx`, `src/components/cook-dialog.tsx`, `e2e/menus.spec.ts`
@@ -250,6 +268,8 @@ inven2food-app/
 
 ### Task 10: หน้าประวัติทำอาหาร
 
+**ภาพรวม:** สร้างหน้าประวัติทำอาหาร แสดงบันทึกการทำเรียงจากใหม่ไปเก่า พร้อมปุ่มยกเลิกบันทึกและปุ่มบันทึกการทำ (ใช้กล่องเดียวกับหน้ารายการอาหาร)
+
 **Files:**
 - Create: `src/app/(app)/cooking-history/page.tsx`, `e2e/cooking-history.spec.ts`
 
@@ -266,6 +286,8 @@ inven2food-app/
 ---
 
 ### Task 11: หน้ารายการซื้อของ
+
+**ภาพรวม:** สร้างหน้ารายการซื้อของ มีโหมดวางแผนซื้อ (เลือกของที่จะซื้อ) และโหมดตอนซื้อ (กรอกราคา วันหมดอายุ ช่องเก็บ แล้วกดนำเข้าคลัง) พร้อมเก็บร่างไว้ในเครื่องกันข้อมูลหาย
 
 **Files:**
 - Create: `src/app/(app)/shopping/page.tsx`, `src/components/shopping-draft.ts`, `src/components/shopping-planner.tsx`, `src/components/shopping-market.tsx`, `src/components/shopping-draft.test.ts`, `e2e/shopping.spec.ts`
@@ -285,6 +307,8 @@ inven2food-app/
 
 ### Task 12: หน้าหลัก
 
+**ภาพรวม:** สร้างหน้าหลัก แสดงการแจ้งเตือนของใกล้หมดอายุและของใกล้หมด (เพิ่มเข้ารายการซื้อของได้ทันที) กับสรุปรายการล่าสุด
+
 **Files:**
 - Modify: `src/app/(app)/page.tsx`
 - Create: `e2e/dashboard.spec.ts`
@@ -302,6 +326,8 @@ inven2food-app/
 ---
 
 ### Task 13: ตรวจภาษาทั้งแอป ข้อผิดพลาดกลาง และนำขึ้นใช้งานจริง
+
+**ภาพรวม:** ตรวจภาษาทั้งแอปให้เป็นไทยล้วนด้วยเทสต์สแกน ตรวจข้อความข้อผิดพลาดกลาง เขียนคู่มือนำขึ้นใช้งานจริง และเตรียมนำขึ้น Vercel กับ Supabase บนคลาวด์
 
 **Files:**
 - Create: `e2e/language-scan.spec.ts`, `e2e/error-fallback.spec.ts`, `docs/deploy.md`
