@@ -126,6 +126,9 @@ declare
   v_log cooking_logs%rowtype;
   r record;
 begin
+  if v_uid is null then
+    raise exception 'NOT_FOUND';
+  end if;
   select * into v_log from cooking_logs where id = p_cooking_log_id and owner_id = v_uid for update;
   if not found then
     raise exception 'NOT_FOUND';
@@ -152,19 +155,51 @@ begin
 end
 $$;
 
+-- Largest whole number of plates N such that, for this ingredient, the quantity
+-- record_cooking deducts (sum of round(qty * N / (yield/100), 4) over its recipe rows)
+-- fits in p_avail. Same rounding as record_cooking, so the two always agree.
+create function menu_ingredient_plates(p_menu_id uuid, p_ingredient_id uuid, p_avail numeric)
+returns integer
+language plpgsql
+stable
+set search_path = public
+as $$
+declare
+  v_per_plate numeric;
+  v_rows integer;
+  v_n bigint;
+begin
+  select sum(qty / (yield_pct / 100)), count(*) into v_per_plate, v_rows
+  from recipe_items where menu_id = p_menu_id and ingredient_id = p_ingredient_id;
+  if v_per_plate is null or p_avail <= 0 then
+    return 0;
+  end if;
+  -- rounding adds at most 0.00005 per row, so start slightly high and step down
+  v_n := floor((p_avail + 0.0001 * v_rows) / v_per_plate);
+  while v_n > 0 and (
+    select sum(round(qty * v_n / (yield_pct / 100), 4))
+    from recipe_items where menu_id = p_menu_id and ingredient_id = p_ingredient_id
+  ) > p_avail loop
+    v_n := v_n - 1;
+  end loop;
+  return v_n;
+end
+$$;
+
 -- How many plates can be made from usable stock (expired lots excluded). Menus with
 -- no recipe items are not listed. Ingredients with no stock give 0.
 create view menu_availability with (security_invoker = true) as
 select
   per.menu_id,
-  floor(min(coalesce(s.qty_available, 0) / per.qty_per_plate))::integer as plates_possible
+  min(menu_ingredient_plates(per.menu_id, per.ingredient_id, coalesce(s.qty_available, 0)))::integer as plates_possible
 from (
-  select ri.menu_id, ri.ingredient_id, sum(ri.qty / (ri.yield_pct / 100)) as qty_per_plate
-  from recipe_items ri
-  group by ri.menu_id, ri.ingredient_id
+  select distinct ri.menu_id, ri.ingredient_id from recipe_items ri
 ) per
 left join ingredient_stock s on s.ingredient_id = per.ingredient_id
 group by per.menu_id;
+
+revoke all on function menu_ingredient_plates(uuid, uuid, numeric) from public, anon;
+grant execute on function menu_ingredient_plates(uuid, uuid, numeric) to authenticated;
 
 revoke all on function menu_shortage(uuid, numeric) from public, anon;
 revoke all on function record_cooking(uuid, numeric, text) from public, anon;

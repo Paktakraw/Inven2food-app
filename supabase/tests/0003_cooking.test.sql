@@ -1,5 +1,5 @@
 begin;
-select plan(49);
+select plan(57);
 
 -- Fixtures (privileged). Dates are relative to today_bkk().
 insert into auth.users (id, instance_id, aud, role, email)
@@ -14,7 +14,9 @@ insert into ingredients (id, owner_id, name, base_unit, archived) values
   ('11111111-0000-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', 'ผักชี', 'g', false),
   ('11111111-0000-0000-0000-000000000005', 'aaaaaaaa-0000-0000-0000-000000000001', 'หอม', 'g', false),
   ('11111111-0000-0000-0000-000000000006', 'aaaaaaaa-0000-0000-0000-000000000001', 'ขิง', 'g', true),
-  ('11111111-0000-0000-0000-000000000007', 'aaaaaaaa-0000-0000-0000-000000000001', 'เกลือ', 'piece', false);
+  ('11111111-0000-0000-0000-000000000007', 'aaaaaaaa-0000-0000-0000-000000000001', 'เกลือ', 'piece', false),
+  ('11111111-0000-0000-0000-000000000008', 'aaaaaaaa-0000-0000-0000-000000000001', 'น้ำมัน', 'g', false),
+  ('11111111-0000-0000-0000-000000000009', 'aaaaaaaa-0000-0000-0000-000000000001', 'ซอส', 'g', false);
 
 -- egg: A (+3d, cost 2), B (+7d, cost 3), C (no expiry, cost 1), D (expired -1d, cost 4)
 insert into lots (id, owner_id, ingredient_id, qty_remaining, unit_cost, expires_on) values
@@ -31,7 +33,10 @@ insert into lots (id, owner_id, ingredient_id, qty_remaining, unit_cost, expires
 -- onion: only an expired lot
   ('3a000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000005', 10, 1, today_bkk() - 2),
 -- salt: single lot of 2 pieces
-  ('4a000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000007', 2, 1, today_bkk() + 5);
+  ('4a000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000007', 2, 1, today_bkk() + 5),
+-- rounding boundary: 3 plates of (100 g, yield 85) deduct round(352.94117..., 4) = 352.9412
+  ('5a000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000008', 352.9412, 1, today_bkk() + 5),
+  ('5b000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000009', 352.9411, 1, today_bkk() + 5);
 
 insert into stock_movements (owner_id, lot_id, qty_delta, reason, unit_cost)
 select owner_id, id, qty_remaining, 'opening', unit_cost from lots;
@@ -45,7 +50,9 @@ insert into menus (id, owner_id, name, archived) values
   ('22222222-0000-0000-0000-000000000006', 'aaaaaaaa-0000-0000-0000-000000000001', 'น้ำขิง', false),
   ('22222222-0000-0000-0000-000000000007', 'aaaaaaaa-0000-0000-0000-000000000001', 'เกลือคั่ว', false),
   ('22222222-0000-0000-0000-000000000008', 'aaaaaaaa-0000-0000-0000-000000000001', 'ยังไม่มีสูตร', false),
-  ('22222222-0000-0000-0000-000000000009', 'aaaaaaaa-0000-0000-0000-000000000001', 'เลิกขายแล้ว', true);
+  ('22222222-0000-0000-0000-000000000009', 'aaaaaaaa-0000-0000-0000-000000000001', 'เลิกขายแล้ว', true),
+  ('22222222-0000-0000-0000-00000000000a', 'aaaaaaaa-0000-0000-0000-000000000001', 'ผัดน้ำมัน', false),
+  ('22222222-0000-0000-0000-00000000000b', 'aaaaaaaa-0000-0000-0000-000000000001', 'ผัดซอส', false);
 
 insert into recipe_items (owner_id, menu_id, ingredient_id, qty, yield_pct) values
   ('aaaaaaaa-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 2, 100),
@@ -55,7 +62,9 @@ insert into recipe_items (owner_id, menu_id, ingredient_id, qty, yield_pct) valu
   ('aaaaaaaa-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000005', '11111111-0000-0000-0000-000000000005', 5, 100),
   ('aaaaaaaa-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000006', '11111111-0000-0000-0000-000000000006', 5, 100),
   ('aaaaaaaa-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000007', '11111111-0000-0000-0000-000000000007', 2, 100),
-  ('aaaaaaaa-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000009', '11111111-0000-0000-0000-000000000001', 1, 100);
+  ('aaaaaaaa-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000009', '11111111-0000-0000-0000-000000000001', 1, 100),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '11111111-0000-0000-0000-000000000008', 100, 85),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000b', '11111111-0000-0000-0000-000000000009', 100, 85);
 
 -- helper: returns the DETAIL of the error a record_cooking call raises (runs as the caller)
 create function pg_temp.cook_detail(p_menu uuid, p_qty numeric) returns text
@@ -84,6 +93,23 @@ select is((select plates_possible from menu_availability where menu_id = '222222
   0, 'ingredient with no lots at all: 0 plates');
 select is((select plates_possible from menu_availability where menu_id = '22222222-0000-0000-0000-000000000005'),
   0, 'ingredient whose lots are all expired: 0 plates');
+
+-- boundary: unrounded 352.9412 / 117.647058... = 2.99999..., but the rounded deduction for 3 plates is exactly 352.9412
+select is((select plates_possible from menu_availability where menu_id = '22222222-0000-0000-0000-00000000000a'),
+  3, 'boundary: availability uses the same rounding as record_cooking (3 plates fit 352.9412 g)');
+select is((select plates_possible from menu_availability where menu_id = '22222222-0000-0000-0000-00000000000b'),
+  2, 'boundary: one 0.0001 g less gives 2 plates');
+select lives_ok(
+  $$select record_cooking('22222222-0000-0000-0000-00000000000a', (select plates_possible from menu_availability where menu_id = '22222222-0000-0000-0000-00000000000a'))$$,
+  'record_cooking(plates_possible) succeeds at the boundary');
+select is((select qty_remaining from lots where id = '5a000000-0000-0000-0000-000000000001'),
+  0::numeric, 'boundary lot is used up exactly');
+select lives_ok(
+  $$select record_cooking('22222222-0000-0000-0000-00000000000b', (select plates_possible from menu_availability where menu_id = '22222222-0000-0000-0000-00000000000b'))$$,
+  'record_cooking(plates_possible) succeeds just under the boundary');
+select throws_ok(
+  $$select record_cooking('22222222-0000-0000-0000-00000000000b', 1)$$,
+  'P0001', 'INSUFFICIENT_STOCK', 'one more plate is rejected');
 
 select results_eq(
   $$select ingredient_id, short_qty from menu_shortage('22222222-0000-0000-0000-000000000001', 100)$$,
@@ -189,12 +215,17 @@ select throws_ok($$select record_cooking('22222222-0000-0000-0000-000000000004',
   'P0001', 'INSUFFICIENT_STOCK', 'ingredient with no lots: INSUFFICIENT_STOCK');
 
 -- ===== ownership and grants =====
+-- capture A's real record id before switching user (B cannot see it under RLS)
+reset role;
+create temp table a_log as select id from cooking_logs where menu_id = '22222222-0000-0000-0000-000000000001';
+grant select on a_log to authenticated;
+set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"bbbbbbbb-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select throws_ok($$select record_cooking('22222222-0000-0000-0000-000000000001', 1)$$,
   'P0001', 'NOT_FOUND', 'another user cannot cook my menu');
 select throws_ok(
-  $$select cancel_cooking((select id from cooking_logs limit 1))$$,
-  'P0001', 'NOT_FOUND', 'another user cannot cancel my record (and cannot even see it)');
+  format($$select cancel_cooking(%L)$$, (select id from pg_temp.a_log)),
+  'P0001', 'NOT_FOUND', 'another user cannot cancel my record (real id)');
 select throws_ok($$select * from menu_shortage('22222222-0000-0000-0000-000000000001', 1)$$,
   'P0001', 'NOT_FOUND', 'another user cannot query shortage of my menu');
 select is((select count(*)::int from menu_availability), 0, 'another user sees no availability rows');
@@ -202,7 +233,11 @@ select is((select count(*)::int from menu_availability), 0, 'another user sees n
 reset role;
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select is((select count(*)::int from cooking_logs where status = 'done' and menu_id = '22222222-0000-0000-0000-000000000001'), 1,
-  'my record is untouched by the other user attempts');
+  'my record is still done after the other user attempt');
+select is((select string_agg(qty_remaining::int::text, ',' order by id) from lots
+           where ingredient_id = '11111111-0000-0000-0000-000000000001'),
+  '0,6,10,5', 'my egg lots are unchanged after the other user attempt');
+select throws_ok($$select cancel_cooking(null)$$, 'P0001', 'NOT_FOUND', 'cancel_cooking(null) is NOT_FOUND');
 set local role anon;
 select throws_ok($$select record_cooking('22222222-0000-0000-0000-000000000001', 1)$$,
   '42501', null, 'anon cannot execute record_cooking');
