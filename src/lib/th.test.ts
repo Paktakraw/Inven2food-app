@@ -29,7 +29,7 @@ describe('th', () => {
 
 describe('errorMessage', () => {
   it('maps known codes to Thai', () => {
-    for (const c of ['INSUFFICIENT_STOCK', 'INVALID_QTY', 'RECIPE_EMPTY', 'ALREADY_CANCELLED', 'UNIT_MISMATCH', 'EXPIRY_IN_PAST', 'NOT_FOUND', 'INVALID_CREDENTIALS']) {
+    for (const c of ['INSUFFICIENT_STOCK', 'INVALID_QTY', 'RECIPE_EMPTY', 'ALREADY_CANCELLED', 'UNIT_MISMATCH', 'EXPIRY_IN_PAST', 'NOT_FOUND', 'ALREADY_CHECKED_IN', 'UNIT_IN_USE', 'INVALID_CREDENTIALS']) {
       const m = errorMessage(c)
       expect(m).not.toBe('')
       expect(m).not.toMatch(LATIN)

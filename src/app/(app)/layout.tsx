@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { Notifier } from '@/components/notify'
 import { Button } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/server'
 import { th } from '@/lib/th'
@@ -36,6 +37,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </nav>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 p-4">{children}</main>
+      <Notifier />
     </div>
   )
 }
