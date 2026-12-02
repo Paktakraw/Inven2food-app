@@ -35,3 +35,13 @@ export function formatBaht(n: number): string {
 export function formatQty(n: number, unit: Unit): string {
   return `${numberFmt(n, 0, 4)} ${th.units[unit]}`
 }
+
+/** Today's date in Asia/Bangkok as ISO `yyyy-mm-dd` (expiry is always judged in Bangkok time). */
+export function todayBangkok(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+}
+
+/** Unit cost is stored unrounded; show up to 4 decimals. */
+export function formatCost(n: number): string {
+  return `${numberFmt(n, 0, 4)} ${th.common.baht}`
+}
