@@ -210,6 +210,22 @@ export const th = {
     shortageNone: 'ของในคลังพอแล้ว ไม่มีของที่ขาด',
     toastShortage: (n: number) => `เพิ่มของที่ขาด ${n} รายการเข้ารายการซื้อของแล้ว`,
   },
+  cookingHistory: {
+    heading: 'ประวัติทำอาหาร',
+    pickMenu: 'เลือกรายการอาหาร',
+    recordButton: 'บันทึกการทำ',
+    empty: 'ยังไม่มีประวัติทำอาหาร',
+    statusDone: 'ทำแล้ว',
+    statusCancelled: 'ยกเลิก',
+    plates: (n: string) => `${n} จาน`,
+    cost: (c: string) => `ต้นทุน ${c}`,
+    noteLabel: (note: string) => `หมายเหตุ: ${note}`,
+    cancelButton: 'ยกเลิกบันทึก',
+    cancelTitle: 'ยกเลิกบันทึกการทำ',
+    cancelMessage: (name: string, plates: string) => `ต้องการยกเลิกบันทึกการทำ "${name}" ${plates} หรือไม่ วัตถุดิบที่ใช้ไปจะกลับเข้าคลัง`,
+    cancelDoneTitle: 'ยกเลิกแล้ว',
+    cancelDoneMessage: (name: string) => `ยกเลิกบันทึกการทำ "${name}" เรียบร้อยแล้ว วัตถุดิบกลับเข้าคลังแล้ว`,
+  },
 } as const
 
 export type ErrorCode = Exclude<keyof typeof th.errors, 'UNKNOWN'>
