@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { notify } from '@/components/notify'
-import { DbError, rpc, thaiError } from '@/lib/db'
+import { addShoppingItems, DbError, rpc, thaiError } from '@/lib/db'
 import { formatQty, type Unit } from '@/lib/format'
 import { createClient } from '@/lib/supabase/client'
 import { th } from '@/lib/th'
@@ -144,8 +144,7 @@ export function ShortageDialog({ menu, onClose }: { menu: DialogMenu; onClose():
         setBusy(false)
         return
       }
-      const { error: insErr } = await createClient().from('shopping_items').insert(rows)
-      if (insErr) throw new DbError('UNKNOWN')
+      await addShoppingItems(rows)
       count = rows.length
     } catch (err) {
       setError(thaiError(err))

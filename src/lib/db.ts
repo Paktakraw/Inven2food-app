@@ -53,3 +53,43 @@ export async function rpc<T>(name: string, args: object): Promise<T> {
 export function thaiError(e: unknown): string {
   return errorMessage(e instanceof DbError ? e.code : 'UNKNOWN')
 }
+
+export type NewShoppingItem = { ingredient_id: string; planned_qty: number | null; source: 'manual' | 'low_stock' | 'planned_menu' }
+
+/**
+ * Add ingredients to the shopping list without ever creating a second planned row for the same
+ * ingredient. If a planned row exists it is reused: a given planned_qty (base unit) is added to
+ * it, otherwise it is left as is. Returns how many rows were created and how many were reused.
+ */
+export async function addShoppingItems(items: NewShoppingItem[]): Promise<{ added: number; reused: number }> {
+  if (items.length === 0) return { added: 0, reused: 0 }
+  const sb = createClient()
+  const { data, error } = await sb
+    .from('shopping_items')
+    .select('id,ingredient_id,planned_qty')
+    .eq('status', 'planned')
+    .in('ingredient_id', items.map((i) => i.ingredient_id))
+  throwIfError(error)
+  const existing = new Map((data ?? []).map((r) => [r.ingredient_id as string, { id: r.id as string, qty: r.planned_qty === null ? null : Number(r.planned_qty) }]))
+  const toInsert: NewShoppingItem[] = []
+  let reused = 0
+  for (const item of items) {
+    const row = existing.get(item.ingredient_id)
+    if (!row) {
+      toInsert.push(item)
+      // later items of the same ingredient in this call reuse the row about to be created
+      existing.set(item.ingredient_id, { id: '', qty: item.planned_qty })
+      continue
+    }
+    reused++
+    if (item.planned_qty !== null && row.id !== '') {
+      const { error: upErr } = await sb.from('shopping_items').update({ planned_qty: (row.qty ?? 0) + item.planned_qty }).eq('id', row.id)
+      throwIfError(upErr)
+    }
+  }
+  if (toInsert.length > 0) {
+    const { error: insErr } = await sb.from('shopping_items').insert(toInsert)
+    throwIfError(insErr)
+  }
+  return { added: toInsert.length, reused }
+}
