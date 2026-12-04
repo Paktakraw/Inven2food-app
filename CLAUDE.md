@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Implementation is in progress, following `docs/superpowers/plans/2026-11-27-inven2food-implementation.md` (13 tasks). Tasks 1 to 3 are done (app scaffold and login, schema/RLS, stock functions). Code reviews are kept in `docs/reviews/`. The design docs remain the source of truth:
+All 13 tasks of `docs/superpowers/plans/2026-11-27-inven2food-implementation.md` plus Task 5ข (purchase info on lots) are implemented and merged into `main` (PRs #1 to #15), and the Vitest and Playwright suites are written (PRs #16, #17). As of 2026-12-04: `npm test` and `npm run test:db` pass; `npm run test:e2e` was not re-run. Not yet verified: the cloud deploy from `docs/deploy.md` (Supabase and Vercel setup and the manual check on the live site, Task 13 step 4). Code reviews for Tasks 1 to 13 are in `docs/reviews/` (Tasks 1 to 3 had their fixes applied; the 2026-12-04 reviews of Tasks 4 to 13 are findings only, awaiting the owner's decision). The design docs remain the source of truth:
 
 - `docs/superpowers/specs/2026-11-27-inven2food-design.md`: what the system does (product behavior, rules, non-goals, Thai glossary in appendix ก.).
 - `docs/superpowers/specs/2026-11-27-inven2food-system-design.md`: how it is built (tech stack, data model, SQL functions, screens, build order, tests).
@@ -42,4 +42,4 @@ Data model invariants to preserve:
 - Sign-ups are disabled after the owner's account is created. RLS is on for every table.
 - Never put the Supabase service-role key in front-end code.
 - Commands: `npm run dev`, `npm run build`, `npm run lint`, `npm test` (Vitest), `npm run test:db` (pgTAP, needs `npx supabase start`), `npm run test:e2e` (Playwright, needs `npx supabase start`). Copy `.env.example` to `.env.local` first (see README.md).
-- Test stack: pgTAP for FEFO, unit conversion, yield and cancellation logic, Vitest for helpers, Playwright for the main flows and a scan that fails on Latin text in visible UI. Owner decision: Vitest and Playwright tests are written at the end, after all tasks are done.
+- Test stack: pgTAP for FEFO, unit conversion, yield and cancellation logic, Vitest for helpers, Playwright for the main flows and a scan that fails on Latin text in visible UI. Owner decision: Vitest and Playwright tests were written at the end, after all tasks were done (done, see Status). pgTAP tests must scope their fixtures to their own test users, because `npm run test:db` runs against the same local database that holds dev data.

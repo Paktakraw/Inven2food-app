@@ -29,3 +29,20 @@ test('wrong password shows a Thai error', async ({ page }) => {
   await expect(page.locator('form [role="alert"]')).toHaveText(th.errors.INVALID_CREDENTIALS)
   await expect(page).toHaveURL(/\/login$/)
 })
+
+test('ส่งฟอร์มเข้าสู่ระบบโดยเว้นช่องว่างแสดงข้อความไทยของระบบ ไม่ใช่ของเบราว์เซอร์', async ({ page }) => {
+  await page.goto('/login')
+  await page.locator('button[type="submit"]').click()
+  await expect(page.locator('form [role="alert"]')).toHaveText(th.login.required)
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+test('เข้าที่อยู่ที่ไม่มีหลังล็อกอินเห็นหน้าไม่พบหน้าภาษาไทยล้วน', async ({ page }) => {
+  await loginAs(page)
+  const res = await page.goto('/pantry/ไม่มีหน้านี้')
+  expect(res?.status()).toBe(404)
+  const main = page.locator('main')
+  await expect(main).toContainText(th.pageNotFound.title)
+  await expect(main.getByRole('link', { name: th.pageNotFound.backHome, exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.body.innerText)).not.toMatch(/[A-Za-z]{3,}/)
+})
