@@ -39,7 +39,8 @@ insert into lots (id, owner_id, ingredient_id, qty_remaining, unit_cost, expires
   ('5b000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000009', 352.9411, 1, today_bkk() + 5);
 
 insert into stock_movements (owner_id, lot_id, qty_delta, reason, unit_cost)
-select owner_id, id, qty_remaining, 'opening', unit_cost from lots;
+select owner_id, id, qty_remaining, 'opening', unit_cost from lots
+where owner_id = 'aaaaaaaa-0000-0000-0000-000000000001';
 
 insert into menus (id, owner_id, name, archived) values
   ('22222222-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'ไข่เจียว', false),

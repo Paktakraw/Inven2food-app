@@ -24,7 +24,8 @@ insert into lots (id, owner_id, ingredient_id, qty_remaining, unit_cost, expires
   ('0f000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000002', 10, 3, today_bkk() + 7);
 
 insert into stock_movements (owner_id, lot_id, qty_delta, reason, unit_cost)
-select owner_id, id, qty_remaining, 'opening', unit_cost from lots;
+select owner_id, id, qty_remaining, 'opening', unit_cost from lots
+where owner_id = 'aaaaaaaa-0000-0000-0000-000000000001';
 
 -- 'cook' movements must point at a cooking record
 insert into menus (id, owner_id, name) values
