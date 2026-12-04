@@ -55,6 +55,19 @@ test('สร้างรายการอาหารพร้อมสูต�
   await expect(card).toContainText(t.recipeLine('ไข่', `2 ${th.units.piece}`, '100'))
 })
 
+test('ต้นทุนต่อจาน: ถ้าวัตถุดิบบางอย่างไม่มีของ บอกชื่อที่ยังไม่รวม และหายไปเมื่อมีของ', async ({ page }) => {
+  await seedMenu({ name: 'ไข่เจียว', items: [{ ingredient_id: egg.id, qty: 2 }, { ingredient_id: flour.id, qty: 100 }] })
+  await page.goto('/menus')
+  const card = menuCard(page)
+  await expect(card.getByTestId('menu-cost')).toHaveText(t.costPerPlate(`6.80 ${th.common.baht}`))
+  await expect(card.getByTestId('menu-cost-missing')).toHaveText(t.costMissing('แป้ง'))
+
+  await seedLot({ ingredient_id: flour.id, qty: 500, unit_cost: 0.1 })
+  await page.reload()
+  await expect(card.getByTestId('menu-cost')).toHaveText(t.costPerPlate(`16.80 ${th.common.baht}`))
+  await expect(card.getByTestId('menu-cost-missing')).toHaveCount(0)
+})
+
 test('ยังไม่มีวัตถุดิบในสูตร: บันทึกไม่ได้ และเห็นข้อความบอกให้เพิ่ม', async ({ page }) => {
   await page.goto('/menus')
   await page.getByRole('button', { name: t.addButton, ...exact }).click()

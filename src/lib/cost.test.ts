@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { estimateMenuCost, type CostItem, type CostLot } from './cost'
+import { estimateMenuCost, menuCostMissing, type CostItem, type CostLot } from './cost'
 
 const TODAY = '2026-12-04'
 const item = (ingredient_id: string, qty: number, yield_pct = 100): CostItem => ({ ingredient_id, qty, yield_pct })
@@ -57,6 +57,27 @@ describe('estimateMenuCost', () => {
     const lots = [lot('egg', 10, 2), lot('pork', 100, 0.5)]
     const items = [item('egg', 2), item('pork', 100), item('salt', 5)]
     expect(estimateMenuCost(items, lots, TODAY)).toBeCloseTo(4 + 50, 10)
+  })
+})
+
+describe('menuCostMissing', () => {
+  it('is empty when every ingredient has a usable lot', () => {
+    const lots = [lot('egg', 10, 2), lot('pork', 100, 0.5)]
+    expect(menuCostMissing([item('egg', 2), item('pork', 100)], lots, TODAY)).toEqual([])
+  })
+  it('lists ingredients with no lot at all', () => {
+    const lots = [lot('egg', 10, 2)]
+    expect(menuCostMissing([item('egg', 2), item('salt', 5)], lots, TODAY)).toEqual(['salt'])
+  })
+  it('lists ingredients whose lots are all expired or empty', () => {
+    const lots = [lot('egg', 10, 2, '2026-12-03'), lot('pork', 0, 0.5), lot('milk', 5, 1, TODAY)]
+    expect(menuCostMissing([item('egg', 2), item('pork', 100), item('milk', 50)], lots, TODAY)).toEqual(['egg', 'pork'])
+  })
+  it('agrees with estimateMenuCost: exactly the missing ones add nothing', () => {
+    const lots = [lot('egg', 10, 2)]
+    const items = [item('egg', 2), item('salt', 5)]
+    expect(menuCostMissing(items, lots, TODAY)).toEqual(['salt'])
+    expect(estimateMenuCost(items, lots, TODAY)).toBeCloseTo(4, 10)
   })
 })
 

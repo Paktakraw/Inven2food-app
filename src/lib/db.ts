@@ -66,8 +66,12 @@ export type NewShoppingItem = { ingredient_id: string; planned_qty: number | nul
  * Add ingredients to the shopping list without ever creating a second planned row for the same
  * ingredient. If a planned row exists it is reused: a given planned_qty (base unit) is added to
  * it, otherwise it is left as is. Returns how many rows were created and how many were reused.
+ * The database allows only one planned row per ingredient (unique index). If another tab or device
+ * created one between our read and our insert, the insert fails with 23505; the rows to insert are
+ * then retried once, which finds the new rows and reuses them (the quantities already added to
+ * existing rows are not touched again).
  */
-export async function addShoppingItems(items: NewShoppingItem[]): Promise<{ added: number; reused: number }> {
+export async function addShoppingItems(items: NewShoppingItem[], retried = false): Promise<{ added: number; reused: number }> {
   if (items.length === 0) return { added: 0, reused: 0 }
   const sb = createClient()
   const { data, error } = await sb
@@ -95,6 +99,10 @@ export async function addShoppingItems(items: NewShoppingItem[]): Promise<{ adde
   }
   if (toInsert.length > 0) {
     const { error: insErr } = await sb.from('shopping_items').insert(toInsert)
+    if (insErr?.code === '23505' && !retried) {
+      const again = await addShoppingItems(toInsert, true)
+      return { added: again.added, reused: reused + again.reused }
+    }
     throwIfError(insErr)
   }
   return { added: toInsert.length, reused }

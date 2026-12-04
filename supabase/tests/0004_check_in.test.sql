@@ -18,9 +18,9 @@ insert into purchase_units (id, owner_id, ingredient_id, name, factor) values
 
 insert into shopping_items (id, owner_id, ingredient_id, planned_qty) values
   ('44444444-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 2),
-  ('44444444-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000002', 1),
-  ('44444444-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 1),
-  ('44444444-0000-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 1);
+  ('44444444-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000002', 1);
+-- An ingredient has at most one planned row (0009). Rows 3 and 4 for the egg are added further down,
+-- each after the previous egg row has been checked in.
 
 -- user B owns an ingredient + unit of their own
 insert into ingredients (id, owner_id, name, base_unit) values
@@ -107,10 +107,15 @@ select is((select count(*)::int from lots where ingredient_id = '11111111-0000-0
 select is((select count(*)::int from stock_movements m join lots l on l.id = m.lot_id where l.ingredient_id = '11111111-0000-0000-0000-000000000001'), 3, 'no new movement after rejected re-check-in');
 select is((select qty_remaining from lots where expires_on = today_bkk() + 5), 60::numeric, 'existing lot qty unchanged');
 
+insert into shopping_items (id, owner_id, ingredient_id, planned_qty) values
+  ('44444444-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 1);
 select lives_ok($$select check_in('[{"shopping_item_id":"44444444-0000-0000-0000-000000000003","ingredient_id":"11111111-0000-0000-0000-000000000001","purchase_unit_id":"33333333-0000-0000-0000-000000000001","qty":1,"total_price":30,"zone":"dry"}]'::jsonb)$$, 'first sequential check-in succeeds');
 select throws_ok($$select check_in('[{"shopping_item_id":"44444444-0000-0000-0000-000000000003","ingredient_id":"11111111-0000-0000-0000-000000000001","purchase_unit_id":"33333333-0000-0000-0000-000000000001","qty":1,"total_price":30,"zone":"dry"}]'::jsonb)$$,
   'P0001', 'ALREADY_CHECKED_IN', 'second sequential check-in rejected');
 select is((select sum(qty_remaining) from lots where ingredient_id = '11111111-0000-0000-0000-000000000001'), 60::numeric + 30 + 30 + 30, 'stock not doubled (60+30+30 today lot+30 new)');
+
+insert into shopping_items (id, owner_id, ingredient_id, planned_qty) values
+  ('44444444-0000-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 1);
 
 select throws_ok($$select check_in('[
   {"shopping_item_id":"44444444-0000-0000-0000-000000000004","ingredient_id":"11111111-0000-0000-0000-000000000001","purchase_unit_id":"33333333-0000-0000-0000-000000000001","qty":1,"total_price":30,"zone":"dry"},

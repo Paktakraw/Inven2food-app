@@ -6,7 +6,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ResultDialog } from '@/components/result-dialog'
 import { CookDialog, ShortageDialog } from '@/components/cook-dialog'
 import { MenuForm, type MenuFormValue, type MenuIngredient } from '@/components/menu-form'
-import { estimateMenuCost, type CostLot } from '@/lib/cost'
+import { estimateMenuCost, menuCostMissing, type CostLot } from '@/lib/cost'
 import { throwIfError, thaiError } from '@/lib/db'
 import { formatBaht, formatQty, todayBangkok } from '@/lib/format'
 import { createClient } from '@/lib/supabase/client'
@@ -105,6 +105,7 @@ export default function MenusPage() {
       <ul className="space-y-2">
         {menus?.map((m) => {
           const cost = today === null ? 0 : estimateMenuCost(m.recipe_items, lots, today)
+          const missingNames = today === null ? [] : menuCostMissing(m.recipe_items, lots, today).map((id) => byId.get(id)?.name ?? '')
           return (
             <li key={m.id} className="rounded-xl border p-3" data-testid={`menu-${m.name}`}>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -112,6 +113,9 @@ export default function MenusPage() {
                 <span className="text-sm" data-testid="can-make">{t.canMake(plates[m.id] ?? 0)}</span>
                 <span className="text-sm text-muted-foreground" data-testid="menu-cost">{t.costPerPlate(formatBaht(cost))}</span>
               </div>
+              {missingNames.length > 0 && (
+                <p className="mt-1 text-sm text-muted-foreground" data-testid="menu-cost-missing">{t.costMissing(missingNames.join(', '))}</p>
+              )}
               <ul className="mt-2 text-sm text-muted-foreground" aria-label={t.recipeHeading}>
                 {m.recipe_items.map((r) => {
                   const ing = byId.get(r.ingredient_id)
