@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { th } from '../src/lib/th'
 import { loginAs } from './support/auth'
-import { admin, resetData, seedIngredient, seedMenu } from './support/seed'
+import { admin, resetData, seedIngredient, seedMenu, seedShoppingItem, shoppingRows } from './support/seed'
 
 const t = th.ingredients
 const exact = { exact: true }
@@ -167,4 +167,21 @@ test('เก็บถาวรวัตถุดิบที่ยังอย�
 
   const { data } = await admin.from('ingredients').select('archived').eq('name', 'ไข่').single()
   expect(data?.archived).toBe(false)
+})
+
+test('เก็บถาวรวัตถุดิบ: ลบรายการซื้อของที่วางแผนไว้ของวัตถุดิบนั้นด้วย และไม่แตะของวัตถุดิบอื่น', async ({ page }) => {
+  const egg = await seedIngredient({ name: 'ไข่', base_unit: 'piece' })
+  const salt = await seedIngredient({ name: 'เกลือ', base_unit: 'g' })
+  await seedShoppingItem({ ingredient_id: egg.id, planned_qty: 5 })
+  await seedShoppingItem({ ingredient_id: salt.id, planned_qty: 100 })
+  await page.reload()
+
+  await page.getByRole('button', { name: `${t.archive} ไข่`, ...exact }).click()
+  const confirm = page.getByRole('alertdialog')
+  await expect(confirm).toContainText(t.archiveMessage('ไข่'))
+  await confirm.getByRole('button', { name: t.archive, ...exact }).click()
+  await expect(page.getByRole('alertdialog')).toContainText(t.archiveDoneTitle)
+
+  expect(await shoppingRows(egg.id)).toEqual([])
+  expect((await shoppingRows(salt.id)).map((r) => r.status)).toEqual(['planned'])
 })
