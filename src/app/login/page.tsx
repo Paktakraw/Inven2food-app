@@ -22,7 +22,9 @@ export default function LoginPage() {
     try {
       const { error: authError } = await createClient().auth.signInWithPassword({ email, password })
       if (authError) {
-        setError(errorMessage(authError.code === 'invalid_credentials' ? 'INVALID_CREDENTIALS' : 'UNKNOWN'))
+        // older auth servers omit the error code, so also recognise the 400 "invalid login credentials" reply
+        const badLogin = authError.code === 'invalid_credentials' || (authError.status === 400 && /invalid login credentials/i.test(authError.message))
+        setError(errorMessage(badLogin ? 'INVALID_CREDENTIALS' : 'UNKNOWN'))
         setBusy(false)
         return
       }

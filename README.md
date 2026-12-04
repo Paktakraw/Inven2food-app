@@ -48,6 +48,8 @@ npm run dev                   # เปิด http://localhost:3000
 | `npm run test:e2e` | ทดสอบผ่านเบราว์เซอร์ (Playwright) ต้องเปิด `supabase start` ก่อน |
 | `npx playwright test e2e/login.spec.ts` | รันเฉพาะไฟล์เทสต์เดียว |
 
+คำเตือนก่อนรัน `npm run test:e2e`: เทสต์จะลบข้อมูลทั้งหมดของผู้ใช้ใน `TEST_USER_EMAIL` ทุกครั้งที่รัน (วัตถุดิบ รอบที่ซื้อ ประวัติสต็อก รายการอาหาร ฯลฯ) ดังนั้นต้องใช้บัญชีทดสอบโดยเฉพาะ ห้ามใช้บัญชีที่เจ้าของร้านใช้งานจริงในเครื่อง เทสต์ต้องใช้ Docker และคอนเทนเนอร์ฐานข้อมูลของ Supabase ในเครื่อง (ชื่อเริ่มต้น `supabase_db_inven2food` ตั้งชื่ออื่นได้ด้วยตัวแปร `E2E_DB_CONTAINER` ใน `.env.local`) และจะไม่ยอมรันถ้า `NEXT_PUBLIC_SUPABASE_URL` ไม่ใช่ `127.0.0.1` หรือ `localhost`
+
 ## เอกสาร
 
 - `docs/superpowers/specs/2026-11-27-inven2food-design.md` ระบบทำอะไร กติกา และตารางคำศัพท์ภาษาไทย (ภาคผนวก ก.)

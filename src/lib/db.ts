@@ -11,6 +11,10 @@ export class DbError extends Error {
   }
 }
 
+// Postgres data/constraint errors with no specific code of ours (check, bad text/date/number, too long, null)
+const INVALID_DATA_PG = new Set(['23514', '22P02', '22007', '22008', '22003', '22001', '23502'])
+const NETWORK_TEXT = /failed to fetch|networkerror|network request failed|load failed|fetch failed/i
+
 const KNOWN = (code: string) => code !== 'UNKNOWN' && Object.hasOwn(th.errors, code)
 
 /**
@@ -26,6 +30,8 @@ export function toDbError(
   const message = error?.message ?? ''
   if (KNOWN(message)) return new DbError(message)
   if (error?.code && Object.hasOwn(byPgCode, error.code)) return new DbError(byPgCode[error.code])
+  if (error?.code && INVALID_DATA_PG.has(error.code)) return new DbError('INVALID_DATA')
+  if (NETWORK_TEXT.test(message)) return new DbError('NETWORK')
   return new DbError('UNKNOWN')
 }
 
@@ -42,8 +48,8 @@ export async function rpc<T>(name: string, args: object): Promise<T> {
   let result
   try {
     result = await createClient().rpc(name, args as Record<string, unknown>)
-  } catch {
-    throw new DbError('UNKNOWN')
+  } catch (e) {
+    throw new DbError(NETWORK_TEXT.test(e instanceof Error ? e.message : String(e)) ? 'NETWORK' : 'UNKNOWN')
   }
   throwIfError(result.error)
   return result.data as T
