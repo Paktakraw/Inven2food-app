@@ -17,6 +17,11 @@ export default function LoginPage() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
+    // checked here, not by the browser, so the message is always Thai
+    if (email.trim() === '' || password === '') {
+      setError(th.login.required)
+      return
+    }
     setBusy(true)
     setError(null)
     try {
@@ -39,7 +44,7 @@ export default function LoginPage() {
 
   return (
     <main className="flex flex-1 items-center justify-center p-4">
-      <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4">
+      <form onSubmit={onSubmit} noValidate className="w-full max-w-sm space-y-4">
         <h1 className="text-2xl font-semibold">{th.login.title}</h1>
         <div className="space-y-2">
           <Label htmlFor="email">{th.login.email}</Label>

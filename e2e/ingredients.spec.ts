@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { th } from '../src/lib/th'
 import { loginAs } from './support/auth'
-import { admin, resetData, seedIngredient } from './support/seed'
+import { admin, resetData, seedIngredient, seedMenu } from './support/seed'
 
 const t = th.ingredients
 const exact = { exact: true }
@@ -151,4 +151,20 @@ test('เก็บถาวร: ถามยืนยันก่อน ยก�
 
   const { data } = await admin.from('ingredients').select('archived').eq('name', 'ไข่').single()
   expect(data?.archived).toBe(true)
+})
+
+test('เก็บถาวรวัตถุดิบที่ยังอยู่ในสูตรไม่ได้: ขึ้นข้อความไทยในกล่องยืนยัน และวัตถุดิบยังอยู่', async ({ page }) => {
+  const egg = await seedIngredient({ name: 'ไข่', base_unit: 'piece' })
+  await seedMenu({ name: 'ไข่เจียว', items: [{ ingredient_id: egg.id, qty: 2 }] })
+  await page.reload()
+
+  await page.getByRole('button', { name: `${t.archive} ไข่`, ...exact }).click()
+  const confirm = page.getByRole('alertdialog')
+  await confirm.getByRole('button', { name: t.archive, ...exact }).click()
+  await expect(confirm).toContainText(th.errors.INGREDIENT_IN_RECIPE)
+  await confirm.getByRole('button', { name: th.common.cancel, ...exact }).click()
+  await expect(row(page, 'ไข่')).toBeVisible()
+
+  const { data } = await admin.from('ingredients').select('archived').eq('name', 'ไข่').single()
+  expect(data?.archived).toBe(false)
 })
