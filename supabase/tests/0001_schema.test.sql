@@ -16,7 +16,7 @@ insert into ingredients (id, name, base_unit)
 values ('11111111-0000-0000-0000-000000000001', 'หมูสับ', 'g');
 
 select is((select owner_id from ingredients), 'aaaaaaaa-0000-0000-0000-000000000001'::uuid, 'owner_id defaults to auth.uid()');
-select is((select expiry_warn_days from ingredients), 3, 'expiry_warn_days defaults to 3');
+select is((select expiry_warn_days from ingredients), 1, 'expiry_warn_days defaults to 1');
 
 -- Constraints
 select throws_ok(

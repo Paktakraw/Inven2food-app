@@ -17,11 +17,13 @@ export type MenuIngredient = { id: string; name: string; base_unit: Unit }
 export type MenuFormValue = {
   id: string | null
   name: string
+  /** How many plates one batch of the recipe makes; line quantities are for the whole batch. */
+  batch_size: number
   lines: { ingredient_id: string; qty: number; yield_pct: number }[]
 }
 
 type Line = { key: number; ingredient_id: string; qty: string; yield: string }
-type LineErrors = { ingredient?: string; qty?: string; yield?: string }
+type LineErrors = { ingredient?: string; qty?: string }
 
 const isNum = (s: string) => s.trim() !== '' && Number.isFinite(Number(s))
 
@@ -33,6 +35,8 @@ export function MenuForm({ initial, ingredients, onDone, onCancel }: {
   onCancel(): void
 }) {
   const [name, setName] = useState(initial.name)
+  const [batch, setBatch] = useState(String(initial.batch_size))
+  const [batchError, setBatchError] = useState<string | null>(null)
   const [nextKey, setNextKey] = useState(initial.lines.length)
   const [lines, setLines] = useState<Line[]>(
     initial.lines.map((l, i) => ({ key: i, ingredient_id: l.ingredient_id, qty: String(l.qty), yield: String(l.yield_pct) })),
@@ -57,13 +61,14 @@ export function MenuForm({ initial, ingredients, onDone, onCancel }: {
       const e: LineErrors = {}
       if (l.ingredient_id === '') e.ingredient = t.valIngredient
       if (!isNum(l.qty) || Number(l.qty) <= 0) e.qty = t.valQty
-      if (!isNum(l.yield) || Number(l.yield) <= 0 || Number(l.yield) > 100) e.yield = t.valYield
       if (Object.keys(e).length > 0) errs[l.key] = e
     }
     const nErr = name.trim() === '' ? t.valName : null
+    const bErr = !isNum(batch) || Number(batch) <= 0 ? t.valBatch : null
     setNameError(nErr)
+    setBatchError(bErr)
     setLineErrors(errs)
-    return nErr === null && Object.keys(errs).length === 0
+    return nErr === null && bErr === null && Object.keys(errs).length === 0
   }
 
   async function submit(e: React.FormEvent) {
@@ -75,7 +80,8 @@ export function MenuForm({ initial, ingredients, onDone, onCancel }: {
       await rpc('save_menu', {
         p_menu_id: initial.id,
         p_name: name.trim(),
-        p_items: lines.map((l) => ({ ingredient_id: l.ingredient_id, qty_per_plate: Number(l.qty), yield_percent: Number(l.yield) })),
+        p_batch_size: Number(batch),
+        p_items: lines.map((l) => ({ ingredient_id: l.ingredient_id, qty_per_batch: Number(l.qty), yield_percent: Number(l.yield) })),
       })
     } catch (err) {
       setServerError(thaiError(err))
@@ -94,6 +100,11 @@ export function MenuForm({ initial, ingredients, onDone, onCancel }: {
         <Label htmlFor="menu-name">{t.fieldName}</Label>
         <Input id="menu-name" value={name} onChange={(e) => setName(e.target.value)} />
         {nameError && <p role="alert" className="text-sm text-destructive">{nameError}</p>}
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="menu-batch">{t.fieldBatch}</Label>
+        <Input id="menu-batch" inputMode="decimal" value={batch} onChange={(e) => setBatch(e.target.value)} className="max-w-40" />
+        {batchError && <p role="alert" className="text-sm text-destructive">{batchError}</p>}
       </div>
 
       <fieldset className="space-y-2">
@@ -114,14 +125,13 @@ export function MenuForm({ initial, ingredients, onDone, onCancel }: {
                 {err.ingredient && <p role="alert" className="text-sm text-destructive">{err.ingredient}</p>}
               </div>
               <div className="space-y-1">
-                <Label htmlFor={`qty-${l.key}`}>{t.fieldQty(unit)}</Label>
+                <Label htmlFor={`qty-${l.key}`}>{t.fieldQty}</Label>
                 <Input id={`qty-${l.key}`} inputMode="decimal" value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} />
                 {err.qty && <p role="alert" className="text-sm text-destructive">{err.qty}</p>}
               </div>
               <div className="space-y-1">
-                <Label htmlFor={`yield-${l.key}`}>{t.fieldYield}</Label>
-                <Input id={`yield-${l.key}`} inputMode="decimal" value={l.yield} onChange={(e) => update(l.key, { yield: e.target.value })} />
-                {err.yield && <p role="alert" className="text-sm text-destructive">{err.yield}</p>}
+                <Label htmlFor={`unit-${l.key}`}>{t.fieldUnit}</Label>
+                <Input id={`unit-${l.key}`} readOnly value={unit} placeholder={t.unitPlaceholder} />
               </div>
               <Button type="button" variant="outline" size="sm" className="sm:mt-6" aria-label={`${t.removeLine} ${idx + 1}`} onClick={() => setLines((prev) => prev.filter((o) => o.key !== l.key))}>
                 {th.common.delete}
@@ -129,7 +139,8 @@ export function MenuForm({ initial, ingredients, onDone, onCancel }: {
             </div>
           )
         })}
-        <Button type="button" variant="outline" size="sm" onClick={addLine}>{t.addLine}</Button>
+        {ingredients.length === 0 && <p className="text-sm text-muted-foreground">{t.noIngredients}</p>}
+        <Button type="button" variant="outline" size="sm" disabled={ingredients.length === 0} onClick={addLine}>{t.addLine}</Button>
         {lines.length === 0 && <p role="alert" className="text-sm text-destructive">{t.noLines}</p>}
       </fieldset>
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBaht, formatQty, formatThaiDate, parseThaiDate } from './format'
+import { UNIT_ORDER, formatBaht, formatQty, formatThaiDate, parseThaiDate } from './format'
 
 describe('formatThaiDate', () => {
   it('formats ISO as dd/mm/yy in Buddhist year', () => {
@@ -34,5 +34,15 @@ describe('formatBaht / formatQty', () => {
     expect(formatQty(1500, 'g')).toContain('กรัม')
     expect(formatQty(250, 'ml')).toContain('มิลลิลิตร')
     expect(formatQty(3, 'piece')).toContain('ชิ้น')
+  })
+})
+
+describe('units', () => {
+  it('formats quantities with the new base units', () => {
+    expect(formatQty(28, 'egg')).toBe('28 ฟอง')
+    expect(formatQty(1.5, 'clove')).toBe('1.5 กลีบ')
+  })
+  it('lists the dropdown order of base units', () => {
+    expect(UNIT_ORDER).toEqual(['g', 'ml', 'piece', 'egg', 'leaf', 'fruit', 'pod', 'bulb', 'clove', 'stalk'])
   })
 })

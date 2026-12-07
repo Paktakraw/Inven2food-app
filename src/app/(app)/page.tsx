@@ -1,11 +1,10 @@
 'use client'
 
-import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { notify } from '@/components/notify'
-import { addShoppingItems, thaiError, throwIfError } from '@/lib/db'
-import { formatBaht, formatQty, formatThaiDate, todayBangkok, type Unit } from '@/lib/format'
+import { thaiError, throwIfError } from '@/lib/db'
+import { formatQty, formatThaiDate, todayBangkok, type Unit } from '@/lib/format'
 import { createClient } from '@/lib/supabase/client'
 import { th } from '@/lib/th'
 
@@ -14,7 +13,6 @@ const t = th.home
 type Ing = { name: string; base_unit: Unit }
 type Expiring = { lotId: string; ingredientId: string; expiresOn: string; qty: number }
 type Low = { ingredientId: string; available: number; reorder: number }
-type Recent = { id: string; qty: number; status: 'done' | 'cancelled'; total_cost: number | null; made_at: string; menuName: string }
 type Section<T> = { rows: T[] | null; error: string | null }
 
 const DAY_MS = 86_400_000
@@ -24,8 +22,8 @@ export default function HomePage() {
   const [ings, setIngs] = useState<Map<string, Ing>>(new Map())
   const [expiring, setExpiring] = useState<Section<Expiring>>({ rows: null, error: null })
   const [low, setLow] = useState<Section<Low>>({ rows: null, error: null })
-  const [recent, setRecent] = useState<Section<Recent>>({ rows: null, error: null })
-  const [planned, setPlanned] = useState<Set<string>>(new Set())
+  // ingredient id -> whether its buy list item is ticked (bought). Only ingredients that have an item are here.
+  const [ticks, setTicks] = useState<Map<string, boolean>>(new Map())
   const [today, setToday] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -44,7 +42,7 @@ export default function HomePage() {
         return { rows: null, error: thaiError(e) }
       }
     }
-    const [ingR, exp, lw, rec, plan] = await Promise.all([
+    const [ingR, exp, lw, items] = await Promise.all([
       run(() => sb.from('ingredients').select('id,name,base_unit'), (d) => d as Array<Ing & { id: string }>),
       run(
         () => sb.from('alert_expiring').select('lot_id,ingredient_id,expires_on,qty_remaining').order('expires_on', { ascending: true }),
@@ -55,19 +53,9 @@ export default function HomePage() {
         (d) => (d as Array<{ ingredient_id: string; qty_available: number | string; reorder_point: number | string }>).map((x) => ({ ingredientId: x.ingredient_id, available: Number(x.qty_available), reorder: Number(x.reorder_point) })),
       ),
       run(
-        // No archived filter on the join: an archived menu still shows its name.
-        () => sb.from('cooking_logs').select('id,qty,status,total_cost,made_at,menus(name)').order('made_at', { ascending: false }).order('created_at', { ascending: false }).limit(5),
-        (d) =>
-          (d as unknown as Array<{ id: string; qty: number | string; status: 'done' | 'cancelled'; total_cost: number | string | null; made_at: string; menus: { name: string } | null }>).map((x) => ({
-            id: x.id,
-            qty: Number(x.qty),
-            status: x.status,
-            total_cost: x.total_cost === null ? null : Number(x.total_cost),
-            made_at: x.made_at,
-            menuName: x.menus?.name ?? '',
-          })),
+        () => sb.from('buy_list_items').select('ingredient_id,ticked').eq('archived', false).not('ingredient_id', 'is', null),
+        (d) => d as Array<{ ingredient_id: string; ticked: boolean }>,
       ),
-      run(() => sb.from('shopping_items').select('ingredient_id').eq('status', 'planned'), (d) => (d as Array<{ ingredient_id: string }>).map((x) => x.ingredient_id)),
     ])
     if (mine !== seq.current) return // a newer load started; ignore this stale response
     setToday(todayBangkok()) // computed per load, never during prerender
@@ -77,9 +65,8 @@ export default function HomePage() {
     const nameErr = ingR.error
     setExpiring(nameErr ? { rows: null, error: nameErr } : exp)
     setLow(nameErr ? { rows: null, error: nameErr } : lw)
-    setRecent(rec)
-    // Keep the previous planned set if this query failed, so buttons stay as they were.
-    if (plan.rows) setPlanned(new Set(plan.rows))
+    // Keep the previous ticks if this query failed, so buttons stay as they were.
+    if (items.rows) setTicks(new Map(items.rows.map((x) => [x.ingredient_id, x.ticked])))
   }, [])
 
   useEffect(() => {
@@ -92,13 +79,16 @@ export default function HomePage() {
     }
   }, [load])
 
-  async function addToShopping(ingredientId: string) {
+  async function needToBuy(ingredientId: string) {
     if (busy) return
     setBusy(true)
     setActionError(null)
-    let added = 0
     try {
-      ;({ added } = await addShoppingItems([{ ingredient_id: ingredientId, planned_qty: null, source: 'low_stock' }]))
+      const { error } = await createClient()
+        .from('buy_list_items')
+        .update({ ticked: false, ticked_at: null })
+        .eq('ingredient_id', ingredientId)
+      throwIfError(error)
     } catch (e) {
       setActionError(thaiError(e))
       setBusy(false)
@@ -106,7 +96,7 @@ export default function HomePage() {
     }
     await load()
     setBusy(false)
-    notify(added > 0 ? th.shopping.toastAdded : th.shopping.toastAlready)
+    notify(t.toastNeedToBuy)
   }
 
   const info = (id: string) => ings.get(id)
@@ -145,17 +135,16 @@ export default function HomePage() {
         <ul className="space-y-2">
           {low.rows?.map((r) => {
             const name = info(r.ingredientId)?.name ?? ''
-            const isPlanned = planned.has(r.ingredientId)
+            const ticked = ticks.get(r.ingredientId) // undefined: no buy list item for it
             return (
               <li key={r.ingredientId} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border p-3" data-testid="low-row">
                 <span className="text-lg font-medium">{name}</span>
                 <span className="text-sm text-muted-foreground">{t.lowStockLine(fmt(r.ingredientId, r.available), fmt(r.ingredientId, r.reorder))}</span>
                 <div className="ml-auto">
-                  {isPlanned ? (
-                    <span className="text-sm text-muted-foreground">{t.alreadyPlanned}</span>
-                  ) : (
-                    <Button variant="outline" size="sm" disabled={busy} aria-label={t.addToShoppingAria(name)} onClick={() => void addToShopping(r.ingredientId)}>
-                      {t.addToShopping}
+                  {ticked === false && <span className="text-sm text-muted-foreground">{t.alreadyOnList}</span>}
+                  {ticked === true && (
+                    <Button variant="outline" size="sm" disabled={busy} aria-label={t.needToBuyAria(name)} onClick={() => void needToBuy(r.ingredientId)}>
+                      {t.needToBuy}
                     </Button>
                   )}
                 </div>
@@ -163,25 +152,6 @@ export default function HomePage() {
             )
           })}
         </ul>
-      </section>
-
-      <section className="space-y-2" aria-labelledby="home-recent">
-        <h2 id="home-recent" className="text-lg font-medium">{t.recentHeading}</h2>
-        {recent.error && <p role="alert" className="text-sm text-destructive">{t.recentLoadFailed}: {recent.error}</p>}
-        {!recent.error && recent.rows === null && <p className="text-sm text-muted-foreground">{th.common.loading}</p>}
-        {recent.rows && recent.rows.length === 0 && <p className="text-sm text-muted-foreground">{t.recentEmpty}</p>}
-        <ul className="space-y-2">
-          {recent.rows?.map((l) => (
-            <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border p-3" data-testid="recent-row">
-              <span className="text-lg font-medium">{l.menuName}</span>
-              <span className="text-sm">{th.cookingHistory.plates(String(l.qty))}</span>
-              <span className="text-sm text-muted-foreground">{l.total_cost === null ? th.common.none : th.cookingHistory.cost(formatBaht(l.total_cost))}</span>
-              <span className="text-sm text-muted-foreground">{formatThaiDate(todayBangkok(new Date(l.made_at)))}</span>
-              <span className="ml-auto text-sm font-medium">{l.status === 'done' ? th.cookingHistory.statusDone : th.cookingHistory.statusCancelled}</span>
-            </li>
-          ))}
-        </ul>
-        <Link href="/cooking-history" className="inline-block text-sm underline">{t.viewAll}</Link>
       </section>
     </div>
   )

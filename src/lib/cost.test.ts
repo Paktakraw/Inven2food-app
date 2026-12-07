@@ -97,3 +97,18 @@ describe('estimateMenuCost default today', () => {
     expect(estimateMenuCost([{ ingredient_id: 'a', qty: 1, yield_pct: 100 }], lots)).toBe(7)
   })
 })
+
+describe('estimateMenuCost with a batch size', () => {
+  it('divides the batch cost by the number of plates the batch makes', () => {
+    // 3 eggs per batch of 3 plates at 4 baht each: 12 baht per batch, 4 baht per plate
+    expect(estimateMenuCost([item('egg', 3)], [lot('egg', 30, 4)], TODAY, 3)).toBeCloseTo(4, 10)
+  })
+  it('a batch size of 1 is the default', () => {
+    expect(estimateMenuCost([item('egg', 2)], [lot('egg', 30, 4)], TODAY)).toBeCloseTo(8, 10)
+    expect(estimateMenuCost([item('egg', 2)], [lot('egg', 30, 4)], TODAY, 1)).toBeCloseTo(8, 10)
+  })
+  it('combines with yield', () => {
+    // 1 egg per batch of 2 at 50 percent yield: 2 eggs per batch, 8 baht, 4 baht per plate
+    expect(estimateMenuCost([item('egg', 1, 50)], [lot('egg', 30, 4)], TODAY, 2)).toBeCloseTo(4, 10)
+  })
+})

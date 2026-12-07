@@ -1,6 +1,9 @@
 import { th } from './th'
 
-export type Unit = 'g' | 'ml' | 'piece'
+export type Unit = 'g' | 'ml' | 'piece' | 'egg' | 'leaf' | 'fruit' | 'pod' | 'bulb' | 'clove' | 'stalk'
+
+/** Base units in the order shown in the dropdown. */
+export const UNIT_ORDER: Unit[] = ['g', 'ml', 'piece', 'egg', 'leaf', 'fruit', 'pod', 'bulb', 'clove', 'stalk']
 
 const pad = (n: number, w = 2) => String(n).padStart(w, '0')
 

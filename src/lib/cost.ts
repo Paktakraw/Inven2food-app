@@ -20,16 +20,22 @@ function averageUnitCost(ingredientId: string, lots: CostLot[], today: string): 
 }
 
 /**
- * Estimated cost of one plate (spec section 6): for each recipe row, quantity / yield multiplied by the
- * average unit cost of the ingredient's usable lots. An ingredient with no usable lot counts as 0, so the
+ * Estimated cost of one plate: for each recipe row (quantities are per batch), quantity / yield multiplied by the
+ * average unit cost of the ingredient's usable lots, summed and divided by the number of plates the batch makes. An ingredient with no usable lot counts as 0, so the
  * result is a lower bound then; use menuCostMissing to tell the user which ingredients are left out.
  */
-export function estimateMenuCost(items: CostItem[], lots: CostLot[], today: string = todayBangkok()): number {
-  return items.reduce((sum, item) => {
+export function estimateMenuCost(
+  items: CostItem[],
+  lots: CostLot[],
+  today: string = todayBangkok(),
+  batchSize: number = 1,
+): number {
+  const batchCost = items.reduce((sum, item) => {
     const avg = averageUnitCost(item.ingredient_id, lots, today)
     if (avg === null) return sum
     return sum + (item.qty / (item.yield_pct / 100)) * avg
   }, 0)
+  return batchCost / batchSize
 }
 
 /** Ingredient ids of the recipe that have no usable lot, i.e. the ones estimateMenuCost counts as 0. */
