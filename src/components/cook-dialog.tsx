@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { notify } from '@/components/notify'
-import { addShoppingItems, DbError, rpc, thaiError } from '@/lib/db'
+import { DbError, rpc, thaiError } from '@/lib/db'
 import { formatQty, type Unit } from '@/lib/format'
 import { createClient } from '@/lib/supabase/client'
 import { th } from '@/lib/th'
@@ -109,64 +109,6 @@ export function CookDialog({ menu, ingredients, onClose, onDone }: {
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>{th.common.cancel}</Button>
             <Button type="submit" disabled={busy}>{busy ? th.common.saving : t.submitCook}</Button>
-          </div>
-        </form>
-    </Shell>
-  )
-}
-
-/**
- * Add what is missing for N plates to the shopping list: one shopping_items row per short ingredient,
- * source 'planned_menu', planned_qty in the ingredient's base unit.
- */
-export function ShortageDialog({ menu, onClose }: { menu: DialogMenu; onClose(): void }) {
-  const [plates, setPlates] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [info, setInfo] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    if (busy) return
-    setInfo(null)
-    if (!validPlates(plates)) {
-      setError(t.valPlates)
-      return
-    }
-    setBusy(true)
-    setError(null)
-    let count = 0
-    try {
-      const shorts = await rpc<Short[] | null>('menu_shortage', { p_menu_id: menu.id, p_qty: Number(plates) })
-      const rows = (shorts ?? []).map((s) => ({ ingredient_id: s.ingredient_id, planned_qty: Number(s.short_qty), source: 'planned_menu' as const }))
-      if (rows.length === 0) {
-        setInfo(t.shortageNone)
-        setBusy(false)
-        return
-      }
-      await addShoppingItems(rows)
-      count = rows.length
-    } catch (err) {
-      setError(thaiError(err))
-      setBusy(false)
-      return
-    }
-    onClose()
-    notify(t.toastShortage(count))
-  }
-
-  return (
-    <Shell title={t.shortageTitle(menu.name)} onClose={onClose}>
-      <form onSubmit={(e) => void submit(e)} noValidate className="mt-3 space-y-3">
-          <div className="space-y-1">
-            <Label htmlFor="short-plates">{t.fieldPlatesWanted}</Label>
-            <Input id="short-plates" inputMode="decimal" autoFocus value={plates} onChange={(e) => setPlates(e.target.value)} />
-          </div>
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          {info && <p role="status" className="text-sm text-muted-foreground">{info}</p>}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>{th.common.cancel}</Button>
-            <Button type="submit" disabled={busy}>{busy ? th.common.working : t.submitShortage}</Button>
           </div>
         </form>
     </Shell>

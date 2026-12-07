@@ -21,12 +21,11 @@ export async function testUserId(): Promise<string> {
 // cannot delete ledger rows. The other tables are cleared through the service role.
 const TABLES_CHILD_FIRST: string[] = [
   'stock_movements',
-  'shopping_items',
   'cooking_logs',
   'recipe_items',
   'lots',
-  'purchase_units',
   'menus',
+  'buy_list_items',
   'ingredients',
 ]
 
@@ -54,7 +53,7 @@ export async function resetData(): Promise<void> {
   }
 }
 
-type BaseUnit = 'g' | 'ml' | 'piece'
+type BaseUnit = 'g' | 'ml' | 'piece' | 'egg' | 'leaf' | 'fruit' | 'pod' | 'bulb' | 'clove' | 'stalk'
 
 async function insertRow<T>(table: string, row: object): Promise<T> {
   const owner_id = await testUserId()
@@ -83,8 +82,8 @@ export async function seedLot(input: { ingredient_id: string; qty: number; unit_
   return lot
 }
 
-export async function seedMenu(input: { name: string; items: { ingredient_id: string; qty: number; yield_pct?: number }[] }): Promise<{ id: string }> {
-  const menu = await insertRow<{ id: string }>('menus', { name: input.name })
+export async function seedMenu(input: { name: string; batch_size?: number; items: { ingredient_id: string; qty: number; yield_pct?: number }[] }): Promise<{ id: string }> {
+  const menu = await insertRow<{ id: string }>('menus', { name: input.name, batch_size: input.batch_size ?? 1 })
   for (const it of input.items) {
     await insertRow('recipe_items', { menu_id: menu.id, ingredient_id: it.ingredient_id, qty: it.qty, yield_pct: it.yield_pct ?? 100 })
   }
@@ -109,36 +108,52 @@ export async function lotQtys(ingredientId: string): Promise<number[]> {
 
 // ---- batch B helpers (appended) ----
 
-export async function setReorderPoint(ingredientId: string, reorderPoint: number, expiryWarnDays?: number): Promise<void> {
-  const patch: Record<string, number> = { reorder_point: reorderPoint }
+export async function setReorderPoint(ingredientId: string, reorderPoint: number | null, expiryWarnDays?: number): Promise<void> {
+  const patch: Record<string, number | null> = { reorder_point: reorderPoint }
   if (expiryWarnDays !== undefined) patch.expiry_warn_days = expiryWarnDays
   const { error } = await admin.from('ingredients').update(patch).eq('id', ingredientId)
   if (error) throw error
 }
 
-export async function seedPurchaseUnit(input: { ingredient_id: string; name: string; factor: number }): Promise<{ id: string }> {
-  return insertRow('purchase_units', input)
+export async function seedBuyItem(input: { name: string; unit_name?: string | null; ticked?: boolean; ingredient_id?: string | null }): Promise<{ id: string }> {
+  return insertRow('buy_list_items', { unit_name: null, ticked: false, ingredient_id: null, ...input })
 }
 
-export async function seedShoppingItem(input: { ingredient_id: string; planned_qty?: number | null; source?: 'manual' | 'low_stock' | 'planned_menu' }): Promise<{ id: string }> {
-  return insertRow('shopping_items', { planned_qty: null, source: 'manual', ...input })
+export async function buyItem(name: string): Promise<{ id: string; name: string; unit_name: string | null; ticked: boolean; ingredient_id: string | null; archived: boolean } | null> {
+  const { data, error } = await admin.from('buy_list_items').select('id,name,unit_name,ticked,ingredient_id,archived').eq('name', name).maybeSingle()
+  if (error) throw error
+  return data
 }
 
-type CheckInRow = { shopping_item_id?: string | null; ingredient_id: string; purchase_unit_id: string; qty: number; total_price: number; expires_on?: string | null; zone?: 'freezer' | 'fridge' | 'dry' }
+type CheckInInput = {
+  item_id: string
+  unit_name?: string
+  qty?: number
+  factor?: number
+  total_price?: number
+  days?: number | null
+  base_unit?: string | null
+  zone?: 'freezer' | 'fridge' | 'dry' | null
+  opening?: boolean
+}
 
-// Runs the real check_in function as the test user (so lots carry purchase info and the last-purchase view fills).
-export async function checkInAsTestUser(items: CheckInRow[]): Promise<void> {
+// Runs the real check_in function as the test user (so lots carry purchase info and the ingredient is created).
+export async function checkInAsTestUser(i: CheckInInput): Promise<string> {
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } })
   const login = await sb.auth.signInWithPassword({ email: process.env.TEST_USER_EMAIL!, password: process.env.TEST_USER_PASSWORD! })
   if (login.error) throw login.error
-  const { error } = await sb.rpc('check_in', {
-    p_items: items.map((i) => ({ shopping_item_id: null, expires_on: null, zone: 'dry', ...i })),
+  const { data, error } = await sb.rpc('check_in', {
+    p_request_id: crypto.randomUUID(),
+    p_item_id: i.item_id,
+    p_unit_name: i.unit_name ?? 'แผง',
+    p_qty: i.qty ?? 1,
+    p_factor: i.factor ?? 30,
+    p_total_price: i.total_price ?? 120,
+    p_days: i.days === undefined ? 14 : i.days,
+    p_base_unit: i.base_unit === undefined ? 'egg' : i.base_unit,
+    p_zone: i.zone ?? null,
+    p_opening: i.opening ?? false,
   })
   if (error) throw error
-}
-
-export async function shoppingRows(ingredientId: string): Promise<{ status: string; planned_qty: number | null }[]> {
-  const { data, error } = await admin.from('shopping_items').select('status,planned_qty').eq('ingredient_id', ingredientId)
-  if (error) throw error
-  return (data ?? []).map((r) => ({ status: r.status as string, planned_qty: r.planned_qty === null ? null : Number(r.planned_qty) }))
+  return data as string
 }

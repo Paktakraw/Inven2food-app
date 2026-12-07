@@ -7,11 +7,10 @@ import { th } from '@/lib/th'
 
 const NAV: { href: string; label: string }[] = [
   { href: '/', label: th.nav.home },
-  { href: '/pantry', label: th.nav.pantry },
   { href: '/ingredients', label: th.nav.ingredients },
+  { href: '/purchase', label: th.nav.purchase },
+  { href: '/pantry', label: th.nav.pantry },
   { href: '/menus', label: th.nav.menus },
-  { href: '/cooking-history', label: th.nav.cookingHistory },
-  { href: '/shopping', label: th.nav.shopping },
 ]
 
 async function signOut() {

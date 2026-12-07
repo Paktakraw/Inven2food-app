@@ -1,23 +1,28 @@
 'use client'
 
 import { useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
+import { notify } from '@/components/notify'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ThaiDateInput } from '@/components/thai-date-input'
-import { notify } from '@/components/notify'
-import { rpc, thaiError } from '@/lib/db'
-import { adjustSchema, dateFromText, openingSchema, type AdjustValues, type OpeningValues } from '@/lib/pantry-schema'
-import { zodResolver } from '@/lib/ingredient-schema'
+import { rpc, thaiError, throwIfError } from '@/lib/db'
+import { type Unit } from '@/lib/format'
+import { addStockSchema, settingsSchema, type AddStockValues, type SettingsValues } from '@/lib/pantry-schema'
+import { expiresOnFromDays } from '@/lib/purchase'
+import { createClient } from '@/lib/supabase/client'
 import { th } from '@/lib/th'
+import { zodResolver } from '@/lib/zod-resolver'
 
 const t = th.pantry
 
-const selectClass = 'h-8 w-full rounded-lg border border-input bg-input/30 px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
-
-type Zone = 'freezer' | 'fridge' | 'dry'
-export type StockIngredient = { id: string; name: string; base_unit: 'g' | 'ml' | 'piece'; default_zone: Zone | null }
+export type StockIngredient = {
+  id: string
+  name: string
+  base_unit: Unit
+  reorder_point: number | null
+  expiry_warn_days: number
+}
 
 function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: React.ReactNode }) {
   return (
@@ -29,133 +34,97 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
   )
 }
 
-/** Opening stock for one ingredient: creates a lot through add_opening_stock. */
-export function OpeningStockForm({ ingredient, onDone, onCancel }: { ingredient: StockIngredient; onDone(): void; onCancel(): void }) {
+const daysToDate = (days: string): string | null => (days.trim() === '' ? null : expiresOnFromDays(Number(days)))
+
+/** Tab "เพิ่มจำนวนคงเหลือ": stock added without a purchase, as an opening lot (add_opening_stock). */
+export function AddStockForm({ ingredient, onDone }: { ingredient: StockIngredient; onDone(): void }) {
   const [serverError, setServerError] = useState<string | null>(null)
   const unit = th.units[ingredient.base_unit]
-  const { register, handleSubmit, control, setValue, formState: { errors, isSubmitting } } = useForm<OpeningValues>({
-    resolver: zodResolver<OpeningValues>(openingSchema),
-    defaultValues: { qty: '', unit_cost: '', zone: ingredient.default_zone ?? '', expires_on: null, expires_text: '' },
+  const id = `as-${ingredient.id}`
+  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<AddStockValues>({
+    resolver: zodResolver<AddStockValues>(addStockSchema),
+    defaultValues: { qty: '', unit_cost: '', days: '' },
   })
 
-  async function onSubmit(v: OpeningValues) {
+  async function onSubmit(v: AddStockValues) {
     setServerError(null)
     try {
       await rpc('add_opening_stock', {
         p_ingredient_id: ingredient.id,
         p_qty: Number(v.qty),
         p_unit_cost: Number(v.unit_cost),
-        p_expires_on: dateFromText(v.expires_text),
-        p_zone: v.zone === '' ? null : v.zone,
+        p_expires_on: daysToDate(v.days),
+        p_zone: null,
       })
     } catch (e) {
       setServerError(thaiError(e))
       return
     }
+    reset({ qty: '', unit_cost: '', days: '' })
     onDone()
-    notify(t.toastOpening)
+    notify(t.toastAdd)
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3 rounded-lg border p-3" aria-label={t.openingTitle(ingredient.name)}>
-      <h3 className="font-medium">{t.openingTitle(ingredient.name)}</h3>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3" aria-label={t.addTitle(ingredient.name)}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field id="o-qty" label={t.fieldQty(unit)} error={errors.qty?.message}>
-          <Input id="o-qty" inputMode="decimal" {...register('qty')} />
+        <Field id={`${id}-qty`} label={t.fieldQty(unit)} error={errors.qty?.message}>
+          <Input id={`${id}-qty`} inputMode="decimal" {...register('qty')} />
         </Field>
-        <Field id="o-cost" label={t.fieldUnitCost(unit)} error={errors.unit_cost?.message}>
-          <Input id="o-cost" inputMode="decimal" {...register('unit_cost')} />
+        <Field id={`${id}-cost`} label={t.fieldUnitCost(unit)} error={errors.unit_cost?.message}>
+          <Input id={`${id}-cost`} inputMode="decimal" {...register('unit_cost')} />
         </Field>
-        <Field id="o-exp" label={t.fieldExpiry} error={errors.expires_on?.message}>
-          <Controller
-            control={control}
-            name="expires_on"
-            render={({ field }) => (
-              <ThaiDateInput
-                id="o-exp"
-                value={field.value}
-                onChange={field.onChange}
-                onTextChange={(text) => setValue('expires_text', text)}
-                invalid={!!errors.expires_on}
-              />
-            )}
-          />
-        </Field>
-        <Field id="o-zone" label={t.fieldZone}>
-          <select id="o-zone" className={selectClass} {...register('zone')}>
-            <option value="">{t.zoneNone}</option>
-            {(['freezer', 'fridge', 'dry'] as const).map((z) => <option key={z} value={z}>{th.storage[z]}</option>)}
-          </select>
+        <Field id={`${id}-days`} label={t.fieldDays} error={errors.days?.message}>
+          <Input id={`${id}-days`} inputMode="numeric" {...register('days')} />
         </Field>
       </div>
       {serverError && <p role="alert" className="text-sm text-destructive">{serverError}</p>}
-      <div className="flex gap-2">
-        <Button type="submit" disabled={isSubmitting}>{isSubmitting ? th.common.saving : t.submitOpening}</Button>
-        <Button type="button" variant="outline" onClick={onCancel}>{th.common.cancel}</Button>
-      </div>
+      <Button type="submit" disabled={isSubmitting}>{isSubmitting ? th.common.saving : t.submitAdd}</Button>
     </form>
   )
 }
 
-/** Stock count correction: positive adds a lot, negative deducts in expiry order (adjust_stock). */
-export function AdjustForm({ ingredient, onDone, onCancel }: { ingredient: StockIngredient; onDone(): void; onCancel(): void }) {
+/** Reorder point and warning days of one ingredient (not stock: saved straight to the ingredient row). */
+export function AlertSettingsForm({ ingredient, onDone }: { ingredient: StockIngredient; onDone(): void }) {
   const [serverError, setServerError] = useState<string | null>(null)
   const unit = th.units[ingredient.base_unit]
-  const { register, handleSubmit, control, setValue, formState: { errors, isSubmitting } } = useForm<AdjustValues>({
-    resolver: zodResolver<AdjustValues>(adjustSchema),
-    defaultValues: { delta: '', unit_cost: '', expires_on: null, expires_text: '' },
+  const id = `st-${ingredient.id}`
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<SettingsValues>({
+    resolver: zodResolver<SettingsValues>(settingsSchema),
+    defaultValues: {
+      reorder_point: ingredient.reorder_point === null ? '' : String(ingredient.reorder_point),
+      expiry_warn_days: String(ingredient.expiry_warn_days),
+    },
   })
 
-  async function onSubmit(v: AdjustValues) {
+  async function onSubmit(v: SettingsValues) {
     setServerError(null)
-    const delta = Number(v.delta)
     try {
-      await rpc('adjust_stock', {
-        p_ingredient_id: ingredient.id,
-        p_delta: delta,
-        // cost and expiry only matter when adding stock
-        p_unit_cost: delta > 0 && v.unit_cost.trim() !== '' ? Number(v.unit_cost) : null,
-        p_expires_on: delta > 0 ? dateFromText(v.expires_text) : null,
-      })
+      const { error } = await createClient()
+        .from('ingredients')
+        .update({ reorder_point: v.reorder_point.trim() === '' ? null : Number(v.reorder_point), expiry_warn_days: Number(v.expiry_warn_days) })
+        .eq('id', ingredient.id)
+      throwIfError(error)
     } catch (e) {
       setServerError(thaiError(e))
       return
     }
     onDone()
-    notify(t.toastAdjust)
+    notify(t.toastSettings)
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3 rounded-lg border p-3" aria-label={t.adjustTitle(ingredient.name)}>
-      <h3 className="font-medium">{t.adjustTitle(ingredient.name)}</h3>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3 rounded-lg border p-3" aria-label={t.alertSettings}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field id="a-delta" label={t.fieldDelta(unit)} error={errors.delta?.message}>
-          <Input id="a-delta" inputMode="decimal" {...register('delta')} />
+        <Field id={`${id}-reorder`} label={t.fieldReorder(unit)} error={errors.reorder_point?.message}>
+          <Input id={`${id}-reorder`} inputMode="decimal" {...register('reorder_point')} />
         </Field>
-        <Field id="a-cost" label={t.fieldUnitCostOptional(unit)} error={errors.unit_cost?.message}>
-          <Input id="a-cost" inputMode="decimal" {...register('unit_cost')} />
-        </Field>
-        <Field id="a-exp" label={t.fieldExpiry} error={errors.expires_on?.message}>
-          <Controller
-            control={control}
-            name="expires_on"
-            render={({ field }) => (
-              <ThaiDateInput
-                id="a-exp"
-                value={field.value}
-                onChange={field.onChange}
-                onTextChange={(text) => setValue('expires_text', text)}
-                invalid={!!errors.expires_on}
-              />
-            )}
-          />
+        <Field id={`${id}-warn`} label={t.fieldWarnDays} error={errors.expiry_warn_days?.message}>
+          <Input id={`${id}-warn`} inputMode="numeric" {...register('expiry_warn_days')} />
         </Field>
       </div>
       {serverError && <p role="alert" className="text-sm text-destructive">{serverError}</p>}
-      <div className="flex gap-2">
-        <Button type="submit" disabled={isSubmitting}>{isSubmitting ? th.common.saving : t.submitAdjust}</Button>
-        <Button type="button" variant="outline" onClick={onCancel}>{th.common.cancel}</Button>
-      </div>
+      <Button type="submit" disabled={isSubmitting}>{isSubmitting ? th.common.saving : t.saveSettings}</Button>
     </form>
   )
 }

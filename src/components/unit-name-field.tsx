@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { th } from '@/lib/th'
 
-const t = th.ingredients
+const t = th.purchaseUnit
 const OTHER = '__other__'
 const NAMES = t.unitNames as readonly string[]
 

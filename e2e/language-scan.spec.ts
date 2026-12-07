@@ -42,16 +42,18 @@ async function seedThai() {
   }
   const [flour, egg, milk] = await ins('ingredients', [
     { name: 'แป้งสาลี', base_unit: 'g', default_zone: 'dry', reorder_point: 5000, expiry_warn_days: 7 },
-    { name: 'ไข่ไก่', base_unit: 'piece', default_zone: 'fridge', reorder_point: 2, expiry_warn_days: 5 },
+    { name: 'ไข่ไก่', base_unit: 'egg', default_zone: 'fridge', reorder_point: 2, expiry_warn_days: 5 },
     { name: 'นมสด', base_unit: 'ml', default_zone: 'fridge', reorder_point: 100, expiry_warn_days: 3 },
   ])
-  const [flourPack, eggTray] = await ins('purchase_units', [
-    { ingredient_id: flour.id, name: 'แพ็ค', factor: 1000 },
-    { ingredient_id: egg.id, name: 'ถาด', factor: 30 },
+  await ins('buy_list_items', [
+    { name: 'แป้งสาลี', unit_name: 'แพ็ค', ticked: true, ingredient_id: flour.id },
+    { name: 'ไข่ไก่', unit_name: 'แผง', ticked: true, ingredient_id: egg.id },
+    { name: 'นมสด', unit_name: 'กล่อง', ticked: false, ingredient_id: milk.id },
+    { name: 'ผักชี', unit_name: 'ถุง', ticked: false },
   ])
   const lots = await ins('lots', [
-    { ingredient_id: flour.id, qty_remaining: 2000, unit_cost: 0.04, purchased_on: isoDay(-3), expires_on: isoDay(2), zone: 'dry' },
-    { ingredient_id: egg.id, qty_remaining: 20, unit_cost: 4, purchased_on: isoDay(-1), expires_on: isoDay(10), zone: 'fridge' },
+    { ingredient_id: flour.id, qty_remaining: 2000, unit_cost: 0.04, purchased_on: isoDay(-3), expires_on: isoDay(2), zone: 'dry', purchase_unit_name: 'แพ็ค', purchase_qty: 2, purchase_factor: 1000, purchase_total_price: 80 },
+    { ingredient_id: egg.id, qty_remaining: 20, unit_cost: 4, purchased_on: isoDay(-1), expires_on: isoDay(10), zone: 'fridge', purchase_unit_name: 'แผง', purchase_qty: 1, purchase_factor: 20, purchase_total_price: 80 },
     { ingredient_id: milk.id, qty_remaining: 50, unit_cost: 0.05, purchased_on: isoDay(-5), expires_on: isoDay(-1), zone: 'fridge' },
   ])
   await ins('stock_movements', lots.map((l) => ({ lot_id: l.id, qty_delta: l.qty_remaining, reason: 'opening', unit_cost: l.unit_cost })))
@@ -60,11 +62,6 @@ async function seedThai() {
     { menu_id: menu.id, ingredient_id: egg.id, qty: 2, yield_pct: 100 },
     { menu_id: menu.id, ingredient_id: flour.id, qty: 10, yield_pct: 90 },
   ])
-  await ins('shopping_items', [
-    { ingredient_id: flour.id, planned_qty: 3000, source: 'low_stock' },
-    { ingredient_id: egg.id, planned_qty: null, source: 'manual', purchase_unit_id: eggTray.id },
-  ])
-  void flourPack
   // a cooking record must go through the SQL function as the signed-in user
   const user = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } })
   const { error: authErr } = await user.auth.signInWithPassword({ email: process.env.TEST_USER_EMAIL!, password: process.env.TEST_USER_PASSWORD! })
@@ -91,29 +88,35 @@ test('หน้าเข้าสู่ระบบ (ยังไม่ล็อ
   await scan(page, '/login (ล็อกอินไม่สำเร็จ)')
 })
 
-type Step = { name: string; click: RegExp; pre?: RegExp; prep?: (page: Page) => Promise<void>; after?: (page: Page) => Promise<void>; confirm?: boolean; submitEmpty?: boolean }
+type Step = { name: string; click: RegExp; role?: 'button' | 'tab'; pre?: RegExp; prep?: (page: Page) => Promise<void>; after?: (page: Page) => Promise<void>; confirm?: boolean; submitEmpty?: boolean }
 const pages: { path: string; ready: RegExp; steps: Step[] }[] = [
-  { path: '/', ready: /ใกล้หมดอายุ/, steps: [] },
-  {
-    path: '/pantry',
-    ready: /แป้งสาลี/,
-    steps: [
-      { name: 'ดูรอบที่ซื้อ', click: /ดูรอบที่ซื้อ/ },
-      { name: 'เพิ่มยอดคงเหลือเริ่มต้น', click: /เพิ่มยอดคงเหลือเริ่มต้น/ },
-      { name: 'ปรับยอดตามการนับ', click: /ปรับยอดตามการนับ/ },
-      { name: 'ส่งฟอร์มยอดเริ่มต้นเปล่า', click: /เพิ่มยอดคงเหลือเริ่มต้น/, submitEmpty: true },
-      { name: 'ส่งฟอร์มปรับยอดเปล่า', click: /ปรับยอดตามการนับ/, submitEmpty: true },
-      { name: 'ตัดทิ้ง', click: /ตัดทิ้ง/, pre: /ดูรอบที่ซื้อ/, confirm: true },
-    ],
-  },
+  { path: '/', ready: /ใกล้หมดอายุ/, steps: [{ name: 'ต้องซื้อ', click: /^ใส่กลับเข้ารายการซื้อ/ }] },
   {
     path: '/ingredients',
     ready: /แป้งสาลี/,
     steps: [
-      { name: 'เพิ่มวัตถุดิบ', click: /^เพิ่มวัตถุดิบ$/ },
-      { name: 'ส่งฟอร์มเพิ่มวัตถุดิบเปล่า', click: /^เพิ่มวัตถุดิบ$/, submitEmpty: true },
-      { name: 'แก้ไขวัตถุดิบ', click: /^แก้ไข/ },
-      { name: 'เก็บถาวร', click: /^เก็บถาวร/, confirm: true },
+      { name: 'ส่งฟอร์มเพิ่มรายการเปล่า', click: /^เพิ่มรายการ$/, submitEmpty: true },
+      { name: 'เปลี่ยนชื่อ', click: /^เปลี่ยนชื่อ$/ },
+      { name: 'ลบรายการที่ยังไม่เคยซื้อ', click: /^ลบ$/, confirm: true },
+      { name: 'เก็บถาวร', click: /^เก็บถาวร$/, confirm: true },
+    ],
+  },
+  {
+    path: '/purchase',
+    ready: /ซื้อจริง/,
+    steps: [
+      { name: 'เลือกวัตถุดิบ', click: /^เอาออก$/, prep: async (page) => { await page.getByLabel(th.purchase.pickIngredient, { exact: true }).selectOption({ label: 'นมสด' }) } },
+      { name: 'ส่งการ์ดเปล่า', click: /^นำเข้าคลัง$/, submitEmpty: false, prep: async (page) => { await page.getByLabel(th.purchase.pickIngredient, { exact: true }).selectOption({ label: 'ผักชี' }) }, after: async (page) => { await expect(page.getByRole('button', { name: th.purchase.submit })).toBeVisible() } },
+    ],
+  },
+  {
+    path: '/pantry',
+    ready: /แป้งสาลี/,
+    steps: [
+      { name: 'ตั้งค่าการเตือน', click: /^ตั้งค่าการเตือน$/ },
+      { name: 'แท็บเพิ่มจำนวนคงเหลือ', click: /^เพิ่มจำนวนคงเหลือ$/, role: 'tab' },
+      { name: 'ส่งฟอร์มเพิ่มจำนวนเปล่า', click: /^เพิ่มจำนวนคงเหลือ$/, role: 'tab', submitEmpty: true },
+      { name: 'ตัดทิ้ง', click: /^ตัดทิ้ง/, confirm: true },
     ],
   },
   {
@@ -122,26 +125,10 @@ const pages: { path: string; ready: RegExp; steps: Step[] }[] = [
     steps: [
       { name: 'เพิ่มรายการอาหาร', click: /^เพิ่มรายการอาหาร$/ },
       { name: 'ส่งฟอร์มเพิ่มรายการอาหารเปล่า', click: /^เพิ่มรายการอาหาร$/, submitEmpty: true, after: async (page) => { await page.locator('main form').getByRole('button', { name: th.menus.addLine }).click() } },
-      { name: 'บันทึกการทำ', click: /^บันทึกการทำ/ },
-      { name: 'เพิ่มของที่ขาด', click: /^เพิ่มของที่ขาดเข้ารายการซื้อของ/ },
+      { name: 'ทำ', click: /^ทำ ไข่เจียว/ },
       { name: 'แก้ไขรายการอาหาร', click: /^แก้ไข/ },
+      { name: 'ยกเลิกบันทึก', click: /^ยกเลิกบันทึก$/, confirm: true },
       { name: 'เก็บถาวร', click: /^เก็บถาวร/, confirm: true },
-    ],
-  },
-  {
-    path: '/cooking-history',
-    ready: /ทดลองทำ/,
-    steps: [
-      { name: 'บันทึกการทำ', click: /^บันทึกการทำ$/, prep: async (page) => { await page.getByRole('combobox').selectOption({ label: 'ไข่เจียว' }) } },
-      { name: 'ยกเลิกบันทึก', click: /^ยกเลิกบันทึก/, confirm: true },
-    ],
-  },
-  {
-    path: '/shopping',
-    ready: /รายการที่จะซื้อ/,
-    steps: [
-      { name: 'ลบรายการ', click: /^ลบ/, confirm: true },
-      { name: 'จ่ายตลาด', click: /^จ่ายตลาด$/, after: async (page) => { for (const box of await page.getByRole('checkbox').all()) await box.check() } },
     ],
   },
 ]
@@ -158,7 +145,7 @@ for (const p of pages) {
       await expect(page.locator('body')).toContainText(p.ready)
       await step.prep?.(page)
       if (step.pre) await page.getByRole('button', { name: step.pre }).first().click()
-      const btn = page.getByRole('button', { name: step.click }).first()
+      const btn = page.getByRole(step.role ?? 'button', { name: step.click }).first()
       await expect(btn, `ไม่พบปุ่ม "${step.name}" ในหน้า ${p.path}`).toBeVisible()
       await btn.click()
       await step.after?.(page)
@@ -179,9 +166,8 @@ for (const p of pages) {
 test('ข้อความแจ้งสั้น ๆ หลังบันทึก', async ({ page }) => {
   await loginAs(page)
   await page.goto('/ingredients')
-  await page.getByRole('button', { name: /^เพิ่มวัตถุดิบ$/ }).click()
-  await page.locator('#f-name').fill('พริกไทย')
-  await page.locator('main form button[type="submit"]').first().click()
-  await expect(page.getByText(th.ingredients.toastCreated)).toBeVisible()
+  await page.getByLabel(th.buyList.fieldName, { exact: true }).fill('พริกไทย')
+  await page.getByRole('button', { name: th.buyList.addButton, exact: true }).click()
+  await expect(page.getByText(th.buyList.toastAdded)).toBeVisible()
   await scan(page, '/ingredients (ข้อความแจ้งหลังบันทึก)')
 })
