@@ -18,16 +18,55 @@
 
 ## 2. ส่งโครงสร้างฐานข้อมูลขึ้นคลาวด์
 
-รันในโฟลเดอร์โปรเจกต์
+รันในโฟลเดอร์โปรเจกต์ ทำตามลำดับนี้
+
+### 2.1 ล็อกอินเข้า Supabase CLI
 
 ```
 npx supabase login
-npx supabase link --project-ref <Reference ID>
-npx supabase db push
 ```
 
-- `supabase link` จะถามรหัสผ่านฐานข้อมูลจากขั้นที่ 1
-- `supabase db push` จะนำไฟล์ใน `supabase/migrations/` ทั้งหมดขึ้นไปสร้างตาราง ฟังก์ชัน และกฎความปลอดภัย (RLS) ตามลำดับ
+- กด Enter เพื่อให้เบราว์เซอร์เปิดหน้ายืนยัน แล้วกด Authorize (หรือ Allow) และกด Copy code
+- กลับไปที่หน้าต่างเทอร์มินัลที่ CLI กำลังรอให้วางรหัสอยู่ วางรหัส (Cmd+V) แล้วกด Enter
+- ถ้าวางรหัสแล้วเทอร์มินัลกลับไปที่ prompt โดยไม่ขึ้นข้อความยืนยัน หรือขึ้นว่า `Access token not provided` ให้ใช้วิธีสำรองด้านล่าง
+- ข้อความ `Unknown config fields: [local_smtp ...]` เป็นแค่คำเตือน ไม่ต้องแก้และไม่กระทบการ push
+
+วิธีสำรอง ถ้า login ผ่านเบราว์เซอร์ไม่ได้
+1. เปิด https://supabase.com/dashboard/account/tokens กด Generate new token แล้วคัดลอกค่า (แสดงครั้งเดียว)
+2. รันในเทอร์มินัลเดิม โดยแทนค่าในเครื่องหมายคำพูด
+   ```
+   export SUPABASE_ACCESS_TOKEN="วาง token ตรงนี้"
+   ```
+3. ค่านี้ใช้ได้เฉพาะหน้าต่างเทอร์มินัลนั้น ห้ามใส่ลงไฟล์ใดในโปรเจกต์ และห้ามส่งขึ้น git หรือวางในแชต เมื่อ deploy เสร็จให้กลับไปลบ token นั้นที่หน้าเดิม
+
+### 2.2 หาที่อยู่ฐานข้อมูลแบบ Session pooler
+
+โปรเจกต์ Supabase ใหม่ใช้ที่อยู่ฐานข้อมูลแบบตรง (`db.<Reference ID>.supabase.co`) ซึ่งเป็น IPv6 เท่านั้น ถ้าเครือข่ายที่ใช้อยู่ไม่มี IPv6 จะขึ้น `no route to host` ทั้ง `link` และ `db push` จึงให้ใช้ที่อยู่แบบ Session pooler (IPv4) แทน
+
+1. เปิดโปรเจกต์บนเว็บ Supabase แล้วกดปุ่ม Connect ที่มุมบน
+2. เลือกแท็บ Session pooler
+3. ดูค่า host ที่ขึ้น (รูปแบบ `aws-0-<region>.pooler.supabase.com`) และจด Reference ID จากหน้า Project Settings → General
+4. ชื่อผู้ใช้ต้องเป็น `postgres.<Reference ID>` (มีจุดคั่น) ไม่ใช่ `postgres` เฉย ๆ
+
+### 2.3 ส่งโครงสร้างฐานข้อมูลขึ้นคลาวด์
+
+รันทีละบรรทัดในเทอร์มินัล เพื่อให้รหัสผ่านไม่ค้างในประวัติคำสั่งและไม่ต้องพิมพ์ลงในคำสั่งโดยตรง
+
+```
+read -s "PW?รหัสผ่านฐานข้อมูล: "; echo
+```
+
+พิมพ์รหัสผ่านฐานข้อมูลที่ตั้งไว้ในขั้นที่ 1 แล้วกด Enter (จะไม่มีตัวอักษรขึ้นบนจอ) ตรวจว่ามีค่าแล้วด้วย `echo ${#PW}` ต้องขึ้นตัวเลขที่มากกว่า 0
+
+```
+npx supabase db push --db-url "postgresql://postgres.<Reference ID>:$PW@<host จากขั้นที่ 2.2>:5432/postgres"
+unset PW
+```
+
+- แทน `<Reference ID>` และ `<host จากขั้นที่ 2.2>` ด้วยค่าจริง ห้ามเหลือเครื่องหมาย `<` หรือ `>` ใน URL เพราะจะ parse ไม่ผ่าน
+- ถ้ารหัสผ่านมีอักขระพิเศษ เช่น `@ # / ? %` ต้องแปลงเป็นรูป percent-encoded ก่อน (เช่น `@` เป็น `%40`) หรือตั้งรหัสใหม่ที่มีแต่ตัวอักษรและตัวเลข
+- `db push` จะนำไฟล์ใน `supabase/migrations/` ทั้งหมดขึ้นไปสร้างตาราง ฟังก์ชัน และกฎความปลอดภัย (RLS) ตามลำดับ
+- ถ้าต้องการใช้คำสั่ง `supabase link --project-ref <Reference ID> -p "$PW"` ด้วย ทำได้ แต่ link ต้องต่อฐานข้อมูลเหมือนกัน จึงมีปัญหา IPv6 เดียวกัน ขั้นตอนนี้ไม่จำเป็นสำหรับการ push
 - เมื่อเสร็จ เปิด Table Editor บนเว็บ Supabase ต้องเห็นตาราง ingredients, lots, menus, shopping_items และตารางอื่น ๆ และทุกตารางต้องเปิด RLS
 
 ## 3. สร้างบัญชีเจ้าของร้าน
@@ -110,4 +149,9 @@ curl -s -X POST "<Project URL>/auth/v1/signup" \
 
 - เข้าสู่ระบบไม่ได้ทั้งที่รหัสผ่านถูก: ตรวจว่าบัญชีถูกยืนยันอีเมลแล้ว (ในหน้า Users ต้องมีเครื่องหมายยืนยัน) และตัวแปรบน Vercel ตรงกับโปรเจกต์ที่ link ไว้
 - หน้าเว็บขึ้นข้อความโหลดไม่สำเร็จทุกหน้า: ตรวจ `NEXT_PUBLIC_SUPABASE_URL` และ `NEXT_PUBLIC_SUPABASE_ANON_KEY` บน Vercel แล้วกด Redeploy
-- `supabase db push` ไม่ผ่าน: อ่านข้อความที่ขึ้น ส่วนมากเกิดจากยังไม่ได้ link โปรเจกต์ หรือรหัสผ่านฐานข้อมูลไม่ถูกต้อง
+- `supabase db push` ไม่ผ่าน: อ่านข้อความที่ขึ้น และดูตามกรณีนี้
+  - `Access token not provided`: ยังไม่ได้ล็อกอิน ทำตามขั้นที่ 2.1 (หรือวิธีสำรองด้วย `SUPABASE_ACCESS_TOKEN`)
+  - `no route to host` มีคำว่า `[2406:...]` หรือ host เป็น `db.<ref>.supabase.co`: เครือข่ายไม่มี IPv6 ให้ใช้ `--db-url` กับ Session pooler ตามขั้นที่ 2.2 และ 2.3
+  - `failed to parse connection string` หรือ `invalid userinfo`: URL ยังมี `<` `>` ที่ไม่ได้แทนค่า หรือรหัสผ่านว่าง (`:@`) หรือมีอักขระพิเศษที่ยังไม่ได้ encode
+  - `password authentication failed`: รหัสผ่านผิด ไปตั้งรหัสใหม่ที่ Project Settings → Database → Reset database password แล้วลองอีกครั้ง
+  - `Cannot find project ref`: ใช้ `--db-url` แทนการ link ตามขั้นที่ 2.3
