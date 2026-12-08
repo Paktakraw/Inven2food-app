@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '@/components/icon'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { notify } from '@/components/notify'
@@ -79,7 +80,7 @@ export function AddStockForm({ ingredient, onDone }: { ingredient: StockIngredie
         </Field>
       </div>
       {serverError && <p role="alert" className="text-sm text-destructive">{serverError}</p>}
-      <Button type="submit" disabled={isSubmitting}>{isSubmitting ? th.common.saving : t.submitAdd}</Button>
+      <Button type="submit" disabled={isSubmitting}><Icon name="plus-lg" />{isSubmitting ? th.common.saving : t.submitAdd}</Button>
     </form>
   )
 }
@@ -124,7 +125,7 @@ export function AlertSettingsForm({ ingredient, onDone }: { ingredient: StockIng
         </Field>
       </div>
       {serverError && <p role="alert" className="text-sm text-destructive">{serverError}</p>}
-      <Button type="submit" disabled={isSubmitting}>{isSubmitting ? th.common.saving : t.saveSettings}</Button>
+      <Button type="submit" disabled={isSubmitting}><Icon name="check-lg" />{isSubmitting ? th.common.saving : t.saveSettings}</Button>
     </form>
   )
 }

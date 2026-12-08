@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '@/components/icon'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -107,8 +108,8 @@ export function CookDialog({ menu, ingredients, onClose, onDone }: {
             </div>
           )}
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>{th.common.cancel}</Button>
-            <Button type="submit" disabled={busy}>{busy ? th.common.saving : t.submitCook}</Button>
+            <Button type="button" variant="outline" onClick={onClose}><Icon name="x-lg" />{th.common.cancel}</Button>
+            <Button type="submit" disabled={busy}><Icon name="fire" />{busy ? th.common.saving : t.submitCook}</Button>
           </div>
         </form>
     </Shell>

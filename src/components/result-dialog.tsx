@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef } from 'react'
+import { Icon } from '@/components/icon'
 import { Button } from '@/components/ui/button'
 
 export type ResultDialogProps = {
@@ -37,10 +38,13 @@ export function ResultDialog({ open, title, message, okLabel, onClose }: ResultD
       }}
       className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-xl border bg-card p-5 text-card-foreground backdrop:bg-black/60"
     >
-      <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
+      <h2 id={titleId} className="flex items-center gap-2 text-lg font-semibold">
+        <Icon name="check-circle-fill" className="text-green-500" />
+        {title}
+      </h2>
       <p id={msgId} className="mt-2 text-sm text-muted-foreground">{message}</p>
       <div className="mt-4 flex justify-end">
-        <Button autoFocus onClick={onClose}>{okLabel}</Button>
+        <Button autoFocus onClick={onClose}><Icon name="check-lg" />{okLabel}</Button>
       </div>
     </dialog>
   )

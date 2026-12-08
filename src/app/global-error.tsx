@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '@/components/icon'
 import './globals.css'
 import { Button } from '@/components/ui/button'
 import { th } from '@/lib/th'
@@ -16,7 +17,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
           <div role="alert" className="w-full max-w-sm space-y-4 text-center">
             <h1 className="text-2xl font-semibold">{th.pageError.title}</h1>
             <p className="text-sm text-muted-foreground">{th.pageError.message}</p>
-            <Button onClick={reset}>{th.pageError.retry}</Button>
+            <Button onClick={reset}><Icon name="arrow-clockwise" />{th.pageError.retry}</Button>
           </div>
         </main>
       </body>

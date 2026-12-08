@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '@/components/icon'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -56,6 +57,7 @@ export default function LoginPage() {
         </div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" disabled={busy} className="w-full">
+          <Icon name="box-arrow-in-right" />
           {busy ? th.login.submitting : th.login.submit}
         </Button>
       </form>
