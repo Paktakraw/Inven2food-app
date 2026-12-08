@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '@/components/icon'
 import { useState } from 'react'
 import { notify } from '@/components/notify'
 import { Button } from '@/components/ui/button'
@@ -71,7 +72,7 @@ export function PurchaseCard({ name, draft, lockedBase, last, onChange, onRemove
         <button type="button" className="flex-1 text-left text-lg font-medium" aria-expanded={open} aria-label={t.cardOpenAria(name)} onClick={() => setOpen((v) => !v)}>
           {name}
         </button>
-        <Button type="button" variant="outline" size="sm" onClick={onRemove}>{t.removeCard}</Button>
+        <Button type="button" variant="outline" size="sm" onClick={onRemove}><Icon name="x-lg" />{t.removeCard}</Button>
       </div>
       {open && (
         <form onSubmit={submit} className="mt-3 space-y-3" noValidate>
@@ -132,7 +133,7 @@ export function PurchaseCard({ name, draft, lockedBase, last, onChange, onRemove
             <Label htmlFor={`${id}-opening`}>{t.fieldOpening}</Label>
           </div>
           {submitError && <p role="alert" className="text-sm text-destructive">{submitError}</p>}
-          <Button type="submit" disabled={busy}>{busy ? t.submitting : t.submit}</Button>
+          <Button type="submit" disabled={busy}><Icon name="box-arrow-in-down" />{busy ? t.submitting : t.submit}</Button>
         </form>
       )}
     </section>

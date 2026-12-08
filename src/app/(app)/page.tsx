@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Icon } from '@/components/icon'
 import { Button } from '@/components/ui/button'
 import { notify } from '@/components/notify'
 import { thaiError, throwIfError } from '@/lib/db'
@@ -144,6 +145,7 @@ export default function HomePage() {
                   {ticked === false && <span className="text-sm text-muted-foreground">{t.alreadyOnList}</span>}
                   {ticked === true && (
                     <Button variant="outline" size="sm" disabled={busy} aria-label={t.needToBuyAria(name)} onClick={() => void needToBuy(r.ingredientId)}>
+                      <Icon name="cart-plus" />
                       {t.needToBuy}
                     </Button>
                   )}

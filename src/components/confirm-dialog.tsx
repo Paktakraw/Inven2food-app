@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { Icon } from '@/components/icon'
 import { Button } from '@/components/ui/button'
 import { thaiError } from '@/lib/db'
 
@@ -9,6 +10,8 @@ export type ConfirmDialogProps = {
   title: string
   message: string
   confirmLabel: string
+  /** Bootstrap icon name for the confirm button (optional). */
+  confirmIcon?: string
   cancelLabel: string
   destructive?: boolean
   onConfirm(): void | Promise<void>
@@ -20,7 +23,7 @@ export type ConfirmDialogProps = {
  * disabled while it runs, and if it throws the Thai error is shown inside the dialog (dialog stays open).
  * The caller closes the dialog (open=false) after success.
  */
-export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel, destructive, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, message, confirmLabel, confirmIcon, cancelLabel, destructive, onConfirm, onCancel }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const msgId = useId()
@@ -63,12 +66,15 @@ export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel,
       }}
       className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-xl border bg-card p-5 text-card-foreground backdrop:bg-black/60"
     >
-      <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
+      <h2 id={titleId} className="flex items-center gap-2 text-lg font-semibold">
+        <Icon name={destructive ? 'exclamation-triangle-fill' : 'question-circle-fill'} className={destructive ? 'text-red-500' : 'text-muted-foreground'} />
+        {title}
+      </h2>
       <p id={msgId} className="mt-2 text-sm text-muted-foreground">{message}</p>
       {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
       <div className="mt-4 flex justify-end gap-2">
-        <Button variant="outline" autoFocus disabled={busy} onClick={onCancel}>{cancelLabel}</Button>
-        <Button variant={destructive ? 'destructive' : 'default'} disabled={busy} onClick={confirm}>{confirmLabel}</Button>
+        <Button variant="outline" autoFocus disabled={busy} onClick={onCancel}><Icon name="x-lg" />{cancelLabel}</Button>
+        <Button variant={destructive ? 'danger' : 'default'} disabled={busy} onClick={confirm}>{confirmIcon && <Icon name={confirmIcon} />}{confirmLabel}</Button>
       </div>
     </dialog>
   )

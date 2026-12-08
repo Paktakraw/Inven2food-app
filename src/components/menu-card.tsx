@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '@/components/icon'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatBaht, formatQty, formatThaiDate, todayBangkok, type Unit } from '@/lib/format'
@@ -54,9 +55,9 @@ export function MenuCard({ menu, ingredients, plates, cost, missingNames, logs, 
         })}
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button size="sm" aria-label={`${t.cookButton} ${menu.name}`} onClick={onCook}>{t.cookButton}</Button>
-        <Button variant="outline" size="sm" aria-label={`${t.editButton} ${menu.name}`} onClick={onEdit}>{t.editButton}</Button>
-        <Button variant="outline" size="sm" aria-label={`${t.archiveButton} ${menu.name}`} onClick={onArchive}>{t.archiveButton}</Button>
+        <Button size="sm" aria-label={`${t.cookButton} ${menu.name}`} onClick={onCook}><Icon name="egg-fried" />{t.cookButton}</Button>
+        <Button variant="outline" size="sm" aria-label={`${t.editButton} ${menu.name}`} onClick={onEdit}><Icon name="pencil-square" />{t.editButton}</Button>
+        <Button variant="danger" size="sm" aria-label={`${t.archiveButton} ${menu.name}`} onClick={onArchive}><Icon name="archive" />{t.archiveButton}</Button>
       </div>
 
       <section className="mt-4 space-y-2" aria-label={`${t.historyHeading} ${menu.name}`}>
@@ -71,13 +72,13 @@ export function MenuCard({ menu, ingredients, plates, cost, missingNames, logs, 
               <span>{l.status === 'done' ? t.statusDone : t.statusCancelled}</span>
               {l.note && <span className="text-muted-foreground">{t.noteLabel(l.note)}</span>}
               {l.status === 'done' && (
-                <Button variant="outline" size="sm" className="ml-auto" onClick={() => onCancelLog(l)}>{t.cancelButton}</Button>
+                <Button variant="outline" size="sm" className="ml-auto" onClick={() => onCancelLog(l)}><Icon name="arrow-counterclockwise" />{t.cancelButton}</Button>
               )}
             </li>
           ))}
         </ul>
         {logs.length > HISTORY_SHOWN && (
-          <Button variant="outline" size="sm" onClick={() => setAll((v) => !v)}>{all ? t.historyShowLess : t.historyShowAll}</Button>
+          <Button variant="outline" size="sm" onClick={() => setAll((v) => !v)}><Icon name={all ? 'chevron-up' : 'chevron-down'} />{all ? t.historyShowLess : t.historyShowAll}</Button>
         )}
       </section>
     </li>

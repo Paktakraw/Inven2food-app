@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '@/components/icon'
 import Link from 'next/link'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { th } from '@/lib/th'
@@ -11,8 +12,8 @@ export default function ErrorPage({ reset }: { error: Error & { digest?: string 
         <h1 className="text-2xl font-semibold">{th.pageError.title}</h1>
         <p className="text-sm text-muted-foreground">{th.pageError.message}</p>
         <div className="flex justify-center gap-2">
-          <Button onClick={reset}>{th.pageError.retry}</Button>
-          <Link href="/" className={buttonVariants({ variant: 'outline' })}>{th.pageError.backHome}</Link>
+          <Button onClick={reset}><Icon name="arrow-clockwise" />{th.pageError.retry}</Button>
+          <Link href="/" className={buttonVariants({ variant: 'outline' })}><Icon name="house" />{th.pageError.backHome}</Link>
         </div>
       </div>
     </main>

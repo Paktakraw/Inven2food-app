@@ -99,6 +99,7 @@ export default function PantryPage() {
         title={t.discardTitle}
         message={toDiscard ? t.discardMessage(toDiscard.ingredient.name, formatQty(toDiscard.lot.qty_remaining, toDiscard.ingredient.base_unit)) : ''}
         confirmLabel={t.discardButton}
+        confirmIcon="trash3"
         cancelLabel={th.common.cancel}
         destructive
         onConfirm={discard}

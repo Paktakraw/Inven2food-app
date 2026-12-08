@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '@/components/icon'
 import { useState } from 'react'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { notify } from '@/components/notify'
@@ -64,7 +65,7 @@ export function AddBuyItemForm({ onAdded }: { onAdded(): void }) {
         <UnitNameField id="bl-unit" value={unit} onChange={setUnit} />
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <Button type="submit" disabled={busy}>{t.addButton}</Button>
+      <Button type="submit" disabled={busy}><Icon name="plus-lg" />{t.addButton}</Button>
     </form>
   )
 }
@@ -149,17 +150,18 @@ export function BuyListRow({ item, onChanged }: { item: BuyItem; onChanged(): vo
         {item.unit_name && <span className="text-sm text-muted-foreground">{t.unitLabel(item.unit_name)}</span>}
         <span className="ml-auto flex gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => { setNewName(item.name); setRenameError(null); setRenaming((v) => !v) }}>
+            <Icon name="pencil" />
             {t.renameButton}
           </Button>
-          <Button type="button" variant="destructive" size="sm" onClick={() => setConfirming(true)}>{actionLabel}</Button>
+          <Button type="button" variant={archiveMode ? 'danger' : 'destructive'} size="sm" onClick={() => setConfirming(true)}><Icon name={archiveMode ? 'archive' : 'trash'} />{actionLabel}</Button>
         </span>
       </div>
       {rowError && <p role="alert" className="mt-2 text-sm text-destructive">{rowError}</p>}
       {renaming && (
         <form onSubmit={rename} className="mt-3 flex flex-wrap items-center gap-2" noValidate>
           <Input aria-label={t.renameTitle(item.name)} value={newName} onChange={(e) => setNewName(e.target.value)} className="max-w-xs" />
-          <Button type="submit" size="sm">{t.renameSubmit}</Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => setRenaming(false)}>{th.common.cancel}</Button>
+          <Button type="submit" size="sm"><Icon name="check-lg" />{t.renameSubmit}</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => setRenaming(false)}><Icon name="x-lg" />{th.common.cancel}</Button>
           {renameError && <p role="alert" className="w-full text-sm text-destructive">{renameError}</p>}
         </form>
       )}
@@ -168,6 +170,7 @@ export function BuyListRow({ item, onChanged }: { item: BuyItem; onChanged(): vo
         title={archiveMode ? t.archiveTitle : t.deleteTitle}
         message={archiveMode ? t.archiveMessage(item.name) : t.deleteMessage(item.name)}
         confirmLabel={actionLabel}
+        confirmIcon={archiveMode ? 'archive' : 'trash'}
         cancelLabel={th.common.cancel}
         destructive
         onConfirm={remove}

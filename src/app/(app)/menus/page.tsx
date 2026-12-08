@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '@/components/icon'
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -93,7 +94,7 @@ export default function MenusPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-semibold">{t.heading}</h1>
-        <Button className="ml-auto" disabled={form !== null || menus === null} onClick={() => setForm({ id: null, name: '', batch_size: 1, lines: [] })}>{t.addButton}</Button>
+        <Button className="ml-auto" disabled={form !== null || menus === null} onClick={() => setForm({ id: null, name: '', batch_size: 1, lines: [] })}><Icon name="plus-lg" />{t.addButton}</Button>
       </div>
       {loadError && <p role="alert" className="text-sm text-destructive">{t.loadFailed}: {loadError}</p>}
       {menus === null && !loadError && <p className="text-sm text-muted-foreground">{th.common.loading}</p>}
@@ -138,6 +139,7 @@ export default function MenusPage() {
         title={t.archiveTitle}
         message={toArchive ? t.archiveMessage(toArchive.name) : ''}
         confirmLabel={t.archiveButton}
+        confirmIcon="archive"
         cancelLabel={th.common.cancel}
         destructive
         onConfirm={archive}
@@ -155,6 +157,7 @@ export default function MenusPage() {
         title={t.cancelTitle}
         message={toCancel ? t.cancelMessage(toCancel.menuName, t.plates(String(toCancel.log.qty))) : ''}
         confirmLabel={t.cancelButton}
+        confirmIcon="arrow-counterclockwise"
         cancelLabel={th.common.close}
         destructive
         onConfirm={cancelLog}

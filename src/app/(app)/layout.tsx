@@ -2,15 +2,16 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Notifier } from '@/components/notify'
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/icon'
 import { createClient } from '@/lib/supabase/server'
 import { th } from '@/lib/th'
 
-const NAV: { href: string; label: string }[] = [
-  { href: '/', label: th.nav.home },
-  { href: '/ingredients', label: th.nav.ingredients },
-  { href: '/purchase', label: th.nav.purchase },
-  { href: '/pantry', label: th.nav.pantry },
-  { href: '/menus', label: th.nav.menus },
+const NAV: { href: string; label: string; icon: string }[] = [
+  { href: '/', label: th.nav.home, icon: 'house' },
+  { href: '/ingredients', label: th.nav.ingredients, icon: 'basket' },
+  { href: '/purchase', label: th.nav.purchase, icon: 'cart-check' },
+  { href: '/pantry', label: th.nav.pantry, icon: 'box-seam' },
+  { href: '/menus', label: th.nav.menus, icon: 'journal-text' },
 ]
 
 async function signOut() {
@@ -26,12 +27,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <header className="border-b">
         <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-1 p-2">
           {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
+            <Link key={item.href} href={item.href} className="inline-flex items-center rounded-md px-3 py-2 text-sm hover:bg-muted">
+              <Icon name={item.icon} className="mr-1.5" />
               {item.label}
             </Link>
           ))}
           <form action={signOut} className="ml-auto">
-            <Button type="submit" variant="outline" size="sm">{th.common.signOut}</Button>
+            <Button type="submit" variant="outline" size="sm"><Icon name="box-arrow-right" />{th.common.signOut}</Button>
           </form>
         </nav>
       </header>

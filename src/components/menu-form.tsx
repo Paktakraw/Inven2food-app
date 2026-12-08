@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '@/components/icon'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -134,20 +135,21 @@ export function MenuForm({ initial, ingredients, onDone, onCancel }: {
                 <Input id={`unit-${l.key}`} readOnly value={unit} placeholder={t.unitPlaceholder} />
               </div>
               <Button type="button" variant="outline" size="sm" className="sm:mt-6" aria-label={`${t.removeLine} ${idx + 1}`} onClick={() => setLines((prev) => prev.filter((o) => o.key !== l.key))}>
+                <Icon name="trash" />
                 {th.common.delete}
               </Button>
             </div>
           )
         })}
         {ingredients.length === 0 && <p className="text-sm text-muted-foreground">{t.noIngredients}</p>}
-        <Button type="button" variant="outline" size="sm" disabled={ingredients.length === 0} onClick={addLine}>{t.addLine}</Button>
+        <Button type="button" variant="outline" size="sm" disabled={ingredients.length === 0} onClick={addLine}><Icon name="plus-lg" />{t.addLine}</Button>
         {lines.length === 0 && <p role="alert" className="text-sm text-destructive">{t.noLines}</p>}
       </fieldset>
 
       {serverError && <p role="alert" className="text-sm text-destructive">{serverError}</p>}
       <div className="flex gap-2">
-        <Button type="submit" disabled={saving || lines.length === 0}>{saving ? th.common.saving : th.common.save}</Button>
-        <Button type="button" variant="outline" onClick={onCancel}>{th.common.cancel}</Button>
+        <Button type="submit" disabled={saving || lines.length === 0}><Icon name="check-lg" />{saving ? th.common.saving : th.common.save}</Button>
+        <Button type="button" variant="outline" onClick={onCancel}><Icon name="x-lg" />{th.common.cancel}</Button>
       </div>
     </form>
   )

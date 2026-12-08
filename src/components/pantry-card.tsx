@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '@/components/icon'
 import { useState } from 'react'
 import { AddStockForm, AlertSettingsForm, type StockIngredient } from '@/components/lot-actions'
 import { Button } from '@/components/ui/button'
@@ -60,6 +61,7 @@ export function PantryCard({ ingredient, lots, usable, today, onChanged, onDisca
       <div role="tablist" className="mt-3 flex gap-2">
         {([['list', t.tabList], ['add', t.tabAdd]] as const).map(([key, label]) => (
           <Button key={key} role="tab" aria-selected={tab === key} variant={tab === key ? 'default' : 'outline'} size="sm" onClick={() => setTab(key)}>
+            <Icon name={key === 'list' ? 'list-ul' : 'plus-square'} />
             {label}
           </Button>
         ))}
@@ -82,6 +84,7 @@ export function PantryCard({ ingredient, lots, usable, today, onChanged, onDisca
                     <span className="text-muted-foreground">{lotBought(l, base)}</span>
                     {isExpired && <span className="rounded-md bg-destructive/15 px-2 py-0.5 text-destructive">{t.expiredBadge}</span>}
                     <Button variant="destructive" size="sm" className="ml-auto" aria-label={`${t.discardButton} ${ingredient.name}`} onClick={() => onDiscard(l)}>
+                      <Icon name="trash3" />
                       {t.discardButton}
                     </Button>
                   </li>
@@ -89,7 +92,7 @@ export function PantryCard({ ingredient, lots, usable, today, onChanged, onDisca
               })}
             </ul>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" aria-expanded={settings} onClick={() => setSettings((v) => !v)}>{t.alertSettings}</Button>
+              <Button variant="outline" size="sm" aria-expanded={settings} onClick={() => setSettings((v) => !v)}><Icon name="gear" />{t.alertSettings}</Button>
             </div>
             {settings && <AlertSettingsForm ingredient={ingredient} onDone={() => { setSettings(false); onChanged() }} />}
           </>
