@@ -20,8 +20,8 @@ describe('th', () => {
   it('page title is Inven2Food', () => {
     expect(th.appTitle).toBe('Inven2Food')
   })
-  it('has the five nav names in menu order', () => {
-    expect(Object.values(th.nav)).toEqual(['หน้าหลัก', 'วัตถุดิบ', 'ซื้อจริง', 'คลัง', 'รายการอาหาร'])
+  it('has the six nav names in menu order', () => {
+    expect(Object.values(th.nav)).toEqual(['หน้าหลัก', 'วัตถุดิบ', 'ซื้อจริง', 'คลัง', 'รายการอาหาร', 'บันทึกสูตร'])
   })
   it('names every base unit in Thai', () => {
     expect(Object.keys(th.units)).toEqual(['g', 'ml', 'piece', 'egg', 'leaf', 'fruit', 'pod', 'bulb', 'clove', 'stalk'])

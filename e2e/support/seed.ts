@@ -22,6 +22,8 @@ export async function testUserId(): Promise<string> {
 const TABLES_CHILD_FIRST: string[] = [
   'stock_movements',
   'cooking_logs',
+  'recipe_note_lines',
+  'recipe_notes',
   'recipe_items',
   'lots',
   'menus',
