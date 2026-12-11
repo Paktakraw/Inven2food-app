@@ -62,6 +62,11 @@ async function seedThai() {
     { menu_id: menu.id, ingredient_id: egg.id, qty: 2, yield_pct: 100 },
     { menu_id: menu.id, ingredient_id: flour.id, qty: 10, yield_pct: 90 },
   ])
+  const [note] = await ins('recipe_notes', [{ name: 'ผัดกะเพรา', note: 'ใส่พริกเยอะ' }])
+  await ins('recipe_note_lines', [
+    { note_id: note.id, position: 1, ingredient_name: 'กะเพรา', qty: 2, unit: 'กำ' },
+    { note_id: note.id, position: 2, ingredient_name: 'พริก' },
+  ])
   // a cooking record must go through the SQL function as the signed-in user
   const user = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } })
   const { error: authErr } = await user.auth.signInWithPassword({ email: process.env.TEST_USER_EMAIL!, password: process.env.TEST_USER_PASSWORD! })
@@ -129,6 +134,16 @@ const pages: { path: string; ready: RegExp; steps: Step[] }[] = [
       { name: 'แก้ไขรายการอาหาร', click: /^แก้ไข/ },
       { name: 'ยกเลิกบันทึก', click: /^ยกเลิกบันทึก$/, confirm: true },
       { name: 'เก็บถาวร', click: /^เก็บถาวร/, confirm: true },
+    ],
+  },
+  {
+    path: '/recipes',
+    ready: /ผัดกะเพรา/,
+    steps: [
+      { name: 'เพิ่มสูตร', click: /^เพิ่มสูตร$/ },
+      { name: 'ส่งฟอร์มเพิ่มสูตรเปล่า', click: /^เพิ่มสูตร$/, submitEmpty: true },
+      { name: 'แก้ไขสูตร', click: /^แก้ไข/ },
+      { name: 'ลบสูตร', click: /^ลบ ผัดกะเพรา/, confirm: true },
     ],
   },
 ]

@@ -12,6 +12,7 @@ const NAV: { href: string; label: string; icon: string }[] = [
   { href: '/purchase', label: th.nav.purchase, icon: 'cart-check' },
   { href: '/pantry', label: th.nav.pantry, icon: 'box-seam' },
   { href: '/menus', label: th.nav.menus, icon: 'journal-text' },
+  { href: '/recipes', label: th.nav.recipes, icon: 'journal-bookmark' },
 ]
 
 async function signOut() {

@@ -19,9 +19,9 @@ const add = async (page: Page, name: string, unit?: string) => {
   await page.getByRole('button', { name: t.addButton, ...exact }).click()
 }
 
-test('เมนูมี 5 หน้าเรียงตามลำดับ และไม่มีหน้าประวัติทำอาหาร', async ({ page }) => {
+test('เมนูมี 6 หน้าเรียงตามลำดับ และไม่มีหน้าประวัติทำอาหาร', async ({ page }) => {
   const names = await page.locator('nav a').allTextContents()
-  expect(names).toEqual(['หน้าหลัก', 'วัตถุดิบ', 'ซื้อจริง', 'คลัง', 'รายการอาหาร'])
+  expect(names).toEqual(['หน้าหลัก', 'วัตถุดิบ', 'ซื้อจริง', 'คลัง', 'รายการอาหาร', 'บันทึกสูตร'])
 })
 
 test('เพิ่มรายการวัตถุดิบพร้อมหน่วยซื้อ เห็นแถวและมีข้อความแจ้งสั้น ๆ', async ({ page }) => {
