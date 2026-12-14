@@ -107,6 +107,20 @@ describe('validatePurchase', () => {
       expect(r.errors.price).toBe(th.purchase.valPrice)
     }
   })
+  it('rejects numbers the database cannot hold exactly', () => {
+    const tooPrecise = th.purchase.valTooPrecise
+    expect(validatePurchase(draft({ qty: '1.00001' }), null).errors.qty).toBe(tooPrecise)
+    expect(validatePurchase(draft({ qty: '12345678901' }), null).errors.qty).toBe(tooPrecise)
+    expect(validatePurchase(draft({ factor: '0.00001' }), null).errors.factor).toBe(tooPrecise)
+    expect(validatePurchase(draft({ factor: '12345678901' }), null).errors.factor).toBe(tooPrecise)
+    expect(validatePurchase(draft({ totalPrice: '1.00001' }), null).errors.price).toBe(tooPrecise)
+    expect(validatePurchase(draft({ qty: '100000', factor: '100000' }), null).errors.factor).toBe(tooPrecise)
+  })
+  it('accepts four decimals and the largest whole numbers that fit', () => {
+    const r = validatePurchase(draft({ qty: '0.0001', factor: '9999999999', totalPrice: '99999999999999.9999' }), null)
+    expect(r.errors).toEqual({})
+    expect(r.args).not.toBeNull()
+  })
   it('rejects negative or fractional days', () => {
     for (const days of ['-1', '1.5', 'x']) {
       const r = validatePurchase(draft({ days }), null)
