@@ -67,7 +67,9 @@ export function MenuCard({ menu, ingredients, plates, cost, missingNames, logs, 
           {shown.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted/50 p-2 text-sm" data-testid="cook-log">
               <span className="font-medium">{t.plates(String(l.qty))}</span>
-              <span className="text-muted-foreground">{l.total_cost === null ? th.common.none : t.cost(formatBaht(l.total_cost))}</span>
+              {l.status === 'done' && (
+                <span className="text-muted-foreground">{l.total_cost === null ? th.common.none : t.cost(formatBaht(l.total_cost))}</span>
+              )}
               <span className="text-muted-foreground">{formatThaiDate(todayBangkok(new Date(l.made_at)))}</span>
               <span>{l.status === 'done' ? t.statusDone : t.statusCancelled}</span>
               {l.note && <span className="text-muted-foreground">{t.noteLabel(l.note)}</span>}

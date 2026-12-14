@@ -81,7 +81,14 @@ export default function MenusPage() {
 
   async function cancelLog() {
     if (!toCancel) return
-    await rpc('cancel_cooking', { p_cooking_log_id: toCancel.log.id })
+    try {
+      await rpc('cancel_cooking', { p_cooking_log_id: toCancel.log.id })
+    } catch (e) {
+      // Another tab may have cancelled it already: reload so the row shows its real status, and still
+      // let the dialog show the Thai error.
+      await load()
+      throw e
+    }
     setCancelledName(toCancel.menuName)
     setToCancel(null)
     await load()

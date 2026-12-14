@@ -42,6 +42,11 @@ export function daysLeft(expiresOn: string | null, today: string = todayBangkok(
 const DECIMAL = /^\d+(\.\d+)?$/
 const INTEGER = /^\d+$/
 
+/** A decimal string that fits numeric(precision, scale): at most `scale` decimals and precision - scale whole digits. */
+function fitsNumeric(v: string, precision: number, scale: number): boolean {
+  return new RegExp(`^\\d{1,${precision - scale}}(\\.\\d{1,${scale}})?$`).test(v)
+}
+
 export type PurchaseErrors = Partial<Record<'unit' | 'qty' | 'factor' | 'base' | 'price' | 'days', string>>
 
 /**
@@ -61,10 +66,17 @@ export function validatePurchase(
   const days = d.days.trim()
 
   if (unitName === '') errors.unit = t.valUnit
+  // The database keeps quantity and factor as numeric(14,4) and the price as numeric(18,4); the base
+  // quantity (qty x factor) is numeric(14,4) too. Reject what does not fit instead of letting it be
+  // rounded silently or fail with a raw database error.
   if (!DECIMAL.test(qty) || Number(qty) <= 0) errors.qty = t.valQty
+  else if (!fitsNumeric(qty, 14, 4)) errors.qty = t.valTooPrecise
   if (!DECIMAL.test(factor) || Number(factor) <= 0) errors.factor = t.valFactor
+  else if (!fitsNumeric(factor, 14, 4)) errors.factor = t.valTooPrecise
+  else if (errors.qty === undefined && Number(qty) * Number(factor) >= 1e10) errors.factor = t.valTooPrecise
   if (lockedBase === null && d.baseUnit === '') errors.base = t.valBase
   if (!DECIMAL.test(price)) errors.price = t.valPrice
+  else if (!fitsNumeric(price, 18, 4)) errors.price = t.valTooPrecise
   if (days !== '' && !INTEGER.test(days)) errors.days = t.valDays
 
   if (Object.keys(errors).length > 0) return { errors, args: null }
